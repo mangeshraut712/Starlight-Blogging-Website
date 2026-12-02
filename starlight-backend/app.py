@@ -29,7 +29,7 @@ from flask_migrate import Migrate
 from sqlalchemy import event, or_, func, desc, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
-from utils import make_unique_slug, make_excerpt, make_username, escape_like, cdata_safe
+from utils import make_unique_slug, make_excerpt, make_username, escape_like, cdata_safe, USERNAME_MAX_LENGTH
 from schema_migrate import migrate_schema, backfill_data
 from sanitize import sanitize_html, strip_html
 
@@ -344,7 +344,14 @@ def register():
     new_user.set_password(password)
     db.session.add(new_user)
     db.session.flush()
-    new_user.username = make_username(email, first, last, new_user.id)
+    # "jo"+"n1"+id 1 and "jo"+"n"+id 11 both give "jon11"; the column is unique, so pick a free name.
+    base_username = make_username(email, first, last, new_user.id)
+    candidate, attempt = base_username, 1
+    while UserModel.query.filter(UserModel.username == candidate, UserModel.id != new_user.id).first():
+        tail = f"-{attempt}"
+        candidate = f"{base_username[:USERNAME_MAX_LENGTH - len(tail)]}{tail}"
+        attempt += 1
+    new_user.username = candidate
     db.session.commit()
     _start_session(new_user)
     return jsonify({

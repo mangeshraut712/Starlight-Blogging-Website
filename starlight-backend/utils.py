@@ -48,11 +48,14 @@ def make_excerpt(html_content: str, length: int = 160) -> str:
     return clipped.rsplit(' ', 1)[0] + '...'
 
 
+USERNAME_MAX_LENGTH = 80
+
+
 def make_username(email: str, first: str, last: str, user_id: int = None) -> str:
     base = slugify(f"{first}{last}") or slugify((email or '').split('@')[0]) or 'user'
-    if user_id is not None:
-        return f"{base}{user_id}"
-    return base
+    # models.UserModel.username is String(80): keep room for the id suffix.
+    suffix = str(user_id) if user_id is not None else ''
+    return f"{base[:USERNAME_MAX_LENGTH - len(suffix)]}{suffix}"
 
 
 def escape_like(value: str) -> str:

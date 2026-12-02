@@ -22,3 +22,10 @@ def test_make_username_uses_email_when_the_display_name_does_not_slugify():
 def test_make_username_falls_back_to_user_when_email_is_also_empty():
     assert make_username("", "", "") == "user"
     assert make_username("", "!!!", "", user_id=3) == "user3"
+
+
+def test_make_username_fits_the_username_column_with_the_id_suffix():
+    name = make_username("a@b.co", "a" * 100, "b" * 100, user_id=12345)
+    assert len(name) == 80
+    assert name.endswith("12345")
+    assert len(make_username("a@b.co", "a" * 100, "b" * 100)) == 80
