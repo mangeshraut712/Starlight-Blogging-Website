@@ -1,6 +1,9 @@
+import secrets
+
+
 def _register(client, email, first, last):
     return client.post('/api/register', json={
-        'email': email, 'password': 'phrase-one-ok', 'first': first, 'last': last,
+        'email': email, 'password': secrets.token_urlsafe(24), 'first': first, 'last': last,
     })
 
 
