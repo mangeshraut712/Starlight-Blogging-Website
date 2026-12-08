@@ -456,6 +456,17 @@ def update_profile():
     if len(bio) > MAX_BIO_LENGTH:
         return jsonify({'error': 'Bio is too long'}), 400
 
+    # Validate everything before mutating: a 400/409 after the password block would bump the
+    # session version in the cookie but roll the DB back, logging the user out on the next request.
+    new_username = None
+    if data.get('username'):
+        new_username = str(data['username']).lower().strip()
+        if not USERNAME_RE.match(new_username):
+            return jsonify({'error': 'Username may only contain letters, numbers, hyphens, and underscores'}), 400
+        existing = UserModel.query.filter_by(username=new_username).first()
+        if existing and existing.id != user.id:
+            return jsonify({'error': 'Username already taken'}), 409
+
     if data.get('password'):
         new_password = data['password']
         old_password = data.get('old_password')
@@ -469,15 +480,8 @@ def update_profile():
     user.first = first
     user.last = last
     user.bio = bio
-
-    if data.get('username'):
-        username = str(data['username']).lower().strip()
-        if not USERNAME_RE.match(username):
-            return jsonify({'error': 'Username may only contain letters, numbers, hyphens, and underscores'}), 400
-        existing = UserModel.query.filter_by(username=username).first()
-        if existing and existing.id != user.id:
-            return jsonify({'error': 'Username already taken'}), 409
-        user.username = username
+    if new_username is not None:
+        user.username = new_username
 
     db.session.commit()
     return jsonify({'message': 'Profile updated successfully!', 'user': user.serialize()})
