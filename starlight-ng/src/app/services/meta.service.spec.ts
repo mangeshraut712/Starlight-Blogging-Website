@@ -25,4 +25,19 @@ describe('MetaService', () => {
     expect(meta.getTag('property="og:type"')?.content).toBe('website');
     expect(meta.getTag('property="og:title"')?.content).not.toContain('My Story');
   });
+
+  it('does not retain another story’s author or image on a subsequent page', () => {
+    service.setPageMeta({ title: 'First story', author: 'Example Author', image: '/fixture.png' });
+    expect(meta.getTag('name="author"')?.content).toBe('Example Author');
+    expect(meta.getTag('property="og:image"')?.content).toBe('/fixture.png');
+
+    service.setPageMeta({ title: 'Second story' });
+    expect(meta.getTag('name="author"')?.content).toBe('Starlight');
+    expect(meta.getTag('property="og:image"')).toBeNull();
+
+    service.setPageMeta({ title: 'First story', author: 'Example Author', image: '/fixture.png' });
+    service.resetMeta();
+    expect(meta.getTag('name="author"')?.content).toBe('Starlight');
+    expect(meta.getTag('property="og:image"')).toBeNull();
+  });
 });
