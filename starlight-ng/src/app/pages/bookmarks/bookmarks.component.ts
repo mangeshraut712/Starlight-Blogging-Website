@@ -1,8 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { Post } from 'src/app/models/post';
 import { PostService } from 'src/app/services/post.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-bookmarks',
@@ -13,11 +14,13 @@ import { Router } from '@angular/router';
 export class BookmarksComponent implements OnInit {
   posts: Post[] = [];
   isLoading = true;
+  loadFailed = false;
 
   constructor(
     private postService: PostService,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private changeDetector: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -25,9 +28,20 @@ export class BookmarksComponent implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
-    this.postService.getBookmarks().subscribe({
-      next: (posts) => { this.posts = posts; this.isLoading = false; },
-      error: () => { this.isLoading = false; }
+    this.loadBookmarks();
+  }
+
+  loadBookmarks(): void {
+    this.isLoading = true;
+    this.loadFailed = false;
+    this.postService.getBookmarks().pipe(
+      finalize(() => {
+        this.isLoading = false;
+        this.changeDetector.markForCheck();
+      })
+    ).subscribe({
+      next: (posts) => { this.posts = posts; },
+      error: () => { this.loadFailed = true; }
     });
   }
 }
