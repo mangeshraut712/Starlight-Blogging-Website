@@ -1,5 +1,5 @@
 <!-- MODERN STARLIGHT NAVBAR -->
-<header class="starlight-navbar" (keydown.escape)="dismissMobileMenu($event, mobileToggle)">
+<header class="starlight-navbar">
   <div class="navbar-container">
 
     <!-- Logo Section -->
@@ -94,6 +94,7 @@
 
       <!-- Mobile Menu Toggle -->
       <button #mobileToggle class="mobile-toggle" type="button" (click)="toggleMobileMenu()"
+        (keydown.escape)="dismissMobileMenu($event, mobileToggle)"
         [attr.aria-expanded]="mobileMenuOpen" aria-controls="mobile-navigation" aria-label="Toggle navigation menu">
         <span class="toggle-line" [class.open]="mobileMenuOpen"></span>
         <span class="toggle-line" [class.open]="mobileMenuOpen"></span>
@@ -103,7 +104,8 @@
   </div>
 
   <!-- Mobile Menu -->
-  <div id="mobile-navigation" class="mobile-menu" [class.open]="mobileMenuOpen">
+  <div id="mobile-navigation" class="mobile-menu" [class.open]="mobileMenuOpen"
+    (keydown.escape)="dismissMobileMenu($event, mobileToggle)">
     <!-- Logged In Mobile Menu -->
     <div *ngIf="isLoggedIn(); else guestMobileMenu" class="mobile-menu-content">
       <nav class="mobile-nav">
