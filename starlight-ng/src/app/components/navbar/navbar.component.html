@@ -123,6 +123,10 @@
           <i class="bi bi-journal-text"></i>
           <span>My Posts</span>
         </a>
+        <a routerLink="/bookmarks" routerLinkActive="active" (click)="closeMobileMenu()" class="mobile-nav-link">
+          <i class="bi bi-bookmark" aria-hidden="true"></i>
+          <span>Saved</span>
+        </a>
         <a routerLink="/new-post" routerLinkActive="active" (click)="closeMobileMenu()" class="mobile-nav-link">
           <i class="bi bi-pencil-square"></i>
           <span>Write</span>
