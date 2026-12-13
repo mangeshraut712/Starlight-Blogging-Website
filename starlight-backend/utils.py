@@ -43,7 +43,7 @@ def make_excerpt(html_content: str, length: int = 160) -> str:
     if len(text) <= length:
         return text
     clipped = text[:length]
-    if ' ' not in clipped:
+    if text[length] == ' ' or ' ' not in clipped:
         return clipped + '...'
     return clipped.rsplit(' ', 1)[0] + '...'
 
