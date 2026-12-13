@@ -13,7 +13,7 @@ import { finalize } from 'rxjs';
 })
 export class BookmarksComponent implements OnInit {
   posts: Post[] = [];
-  isLoading = true;
+  isLoading = false;
   loadFailed = false;
 
   constructor(
@@ -32,6 +32,7 @@ export class BookmarksComponent implements OnInit {
   }
 
   loadBookmarks(): void {
+    if (this.isLoading) return;
     this.isLoading = true;
     this.loadFailed = false;
     this.postService.getBookmarks().pipe(

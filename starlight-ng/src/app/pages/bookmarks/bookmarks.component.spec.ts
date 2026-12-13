@@ -27,6 +27,9 @@ describe('BookmarksComponent', () => {
     const page: HTMLElement = fixture.nativeElement;
     expect(page.querySelector('.loading')).not.toBeNull();
 
+    fixture.componentInstance.loadBookmarks();
+    expect(getBookmarks).toHaveBeenCalledTimes(1);
+
     first.error(new Error('Synthetic load problem'));
     fixture.detectChanges();
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('Could not load');
