@@ -29,7 +29,7 @@ from flask_migrate import Migrate
 from sqlalchemy import event, or_, func, desc, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
-from utils import make_unique_slug, make_excerpt, make_username, escape_like, cdata_safe, USERNAME_MAX_LENGTH
+from utils import make_unique_slug, make_excerpt, make_username, escape_like, cdata_safe, USERNAME_MAX_LENGTH, format_rss_date
 from schema_migrate import migrate_schema, backfill_data
 from sanitize import sanitize_html, strip_html
 
@@ -640,7 +640,7 @@ def comments(post_id):
     if request.method in ('GET', 'POST') and not post:
         return jsonify({'error': 'Post not found'}), 404
     if request.method == 'GET':
-        comments = Comment.query.filter_by(post_id=post_id).all()
+        comments = Comment.query.filter_by(post_id=post_id).order_by(Comment.id.desc()).all()
         comments_list = [comment.serialize() for comment in comments]
         return jsonify(comments_list)
     
@@ -935,14 +935,15 @@ def rss_feed():
         title = html.escape(post.title or '')
         link_slug = html.escape(post.slug or '')
         author = html.escape(post.author_name or '')
-        pub_date = html.escape(str(post.created_at or ''))
+        formatted_date = format_rss_date(post.created_at)
+        pub_date = f'<pubDate>{formatted_date}</pubDate>' if formatted_date else ''
         excerpt = cdata_safe(post.excerpt or '')
         items.append(f"""    <item>
       <title>{title}</title>
       <link>{html.escape(site_url)}/post/{link_slug}</link>
       <description><![CDATA[{excerpt}]]></description>
       <author>{author}</author>
-      <pubDate>{pub_date}</pubDate>
+      {pub_date}
     </item>""")
     rss = f"""<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
