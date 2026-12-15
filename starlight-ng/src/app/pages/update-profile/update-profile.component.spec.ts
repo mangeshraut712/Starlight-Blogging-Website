@@ -11,8 +11,10 @@ describe('UpdateProfileComponent', () => {
   let component: UpdateProfileComponent;
   let fixture: ComponentFixture<UpdateProfileComponent>;
 
+  afterEach(() => { vi.restoreAllMocks(); });
+
   beforeEach(async () => {
-    spyOn(AuthService.prototype, 'getUid').and.returnValue('7');
+    vi.spyOn(AuthService.prototype, 'getUid').mockReturnValue('7');
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, HttpClientTestingModule, FormsModule],
       declarations: [ UpdateProfileComponent ]
@@ -30,7 +32,7 @@ describe('UpdateProfileComponent', () => {
 
   it('keeps the loaded bio and username when saving the profile', () => {
     const http = TestBed.inject(HttpTestingController);
-    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/api/users/7')).flush({
       id: 7, first: 'Ada', last: 'Lovelace', bio: 'Writes about engines', username: 'ada',
     });

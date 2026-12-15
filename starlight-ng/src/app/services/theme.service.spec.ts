@@ -6,8 +6,13 @@ describe('ThemeService', () => {
   const STORAGE_KEY = 'starlight_theme';
 
   function stubSystemPreference(prefersDark: boolean): void {
-    spyOn(window, 'matchMedia').and.returnValue({ matches: prefersDark } as MediaQueryList);
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: prefersDark })));
   }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   beforeEach(() => {
     localStorage.removeItem(STORAGE_KEY);
@@ -48,7 +53,7 @@ describe('ThemeService', () => {
 
   it('initializes and applies the system theme when reading storage is denied', () => {
     stubSystemPreference(true);
-    spyOn(Storage.prototype, 'getItem').and.throwError('Storage access denied');
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Storage access denied'); });
     const service = TestBed.inject(ThemeService);
     expect(service.currentTheme).toBe('dark');
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
@@ -57,7 +62,7 @@ describe('ThemeService', () => {
 
   it('initializes when accessing the localStorage property itself is denied', () => {
     stubSystemPreference(false);
-    spyOnProperty(window, 'localStorage', 'get').and.throwError('Storage access denied');
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => { throw new Error('Storage access denied'); });
     const service = TestBed.inject(ThemeService);
     expect(service.currentTheme).toBe('light');
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
@@ -68,7 +73,7 @@ describe('ThemeService', () => {
     const service = TestBed.inject(ThemeService);
     const themes: string[] = [];
     const subscription = service.theme$.subscribe(theme => themes.push(theme));
-    spyOn(Storage.prototype, 'setItem').and.throwError('Storage quota exceeded');
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage quota exceeded'); });
     expect(() => service.toggleTheme()).not.toThrow();
     expect(service.currentTheme).toBe('dark');
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
