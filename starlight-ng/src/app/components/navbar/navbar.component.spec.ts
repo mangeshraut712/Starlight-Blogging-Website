@@ -25,11 +25,10 @@ describe('NavbarComponent', () => {
   it('exposes the reading list in signed-in mobile navigation only', () => {
     const auth = spyOn(TestBed.inject(AuthService), 'isLoggedIn').and.returnValue(false);
     fixture.detectChanges();
-    const findSavedLink = () => Array.from(fixture.nativeElement.querySelectorAll(
-      '.mobile-nav a',
-    ) as NodeListOf<HTMLAnchorElement>).find((link) => link.textContent?.trim() === 'Saved');
+    const findSavedLink = () => (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLAnchorElement>('.mobile-nav a[href="/bookmarks"]');
 
-    expect(findSavedLink()).toBeUndefined();
+    expect(findSavedLink()).toBeNull();
 
     auth.and.returnValue(true);
     fixture.destroy();
