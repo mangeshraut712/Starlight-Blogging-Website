@@ -11,7 +11,7 @@ import { BookmarksComponent } from './bookmarks.component';
 describe('BookmarksComponent', () => {
   it('shows a loading error and an empty state only after a successful retry', async () => {
     const first = new Subject<Post[]>();
-    const getBookmarks = jasmine.createSpy('getBookmarks').and.returnValues(first, of([]));
+    const getBookmarks = vi.fn().mockReturnValueOnce(first).mockReturnValueOnce(of([]));
     await TestBed.configureTestingModule({
       imports: [CommonModule, RouterTestingModule],
       declarations: [BookmarksComponent],

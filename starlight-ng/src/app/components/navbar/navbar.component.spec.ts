@@ -10,6 +10,8 @@ describe('NavbarComponent', () => {
   let component: NavbarComponent;
   let fixture: ComponentFixture<NavbarComponent>;
 
+  afterEach(() => vi.restoreAllMocks());
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, HttpClientTestingModule, FormsModule],
@@ -23,14 +25,14 @@ describe('NavbarComponent', () => {
   });
 
   it('exposes the reading list in signed-in mobile navigation only', () => {
-    const auth = spyOn(TestBed.inject(AuthService), 'isLoggedIn').and.returnValue(false);
+    const auth = vi.spyOn(TestBed.inject(AuthService), 'isLoggedIn').mockReturnValue(false);
     fixture.detectChanges();
     const findSavedLink = () => (fixture.nativeElement as HTMLElement)
       .querySelector<HTMLAnchorElement>('.mobile-nav a[href="/bookmarks"]');
 
     expect(findSavedLink()).toBeNull();
 
-    auth.and.returnValue(true);
+    auth.mockReturnValue(true);
     fixture.destroy();
     fixture = TestBed.createComponent(NavbarComponent);
     fixture.detectChanges();
@@ -46,7 +48,7 @@ describe('NavbarComponent', () => {
     const navbar: HTMLElement = fixture.nativeElement;
     const toggle = navbar.querySelector<HTMLButtonElement>('.mobile-toggle');
     if (!toggle) throw new Error('Expected mobile menu toggle');
-    const focus = spyOn(toggle, 'focus');
+    const focus = vi.spyOn(toggle, 'focus');
     toggle.click();
     fixture.detectChanges();
     const menu = navbar.querySelector('#mobile-navigation');
@@ -76,7 +78,7 @@ describe('NavbarComponent', () => {
     const toggle = navbar.querySelector<HTMLButtonElement>('.mobile-toggle');
     const theme = navbar.querySelector<HTMLButtonElement>('.theme-toggle');
     if (!toggle || !theme) throw new Error('Expected mobile and theme buttons');
-    const focus = spyOn(toggle, 'focus');
+    const focus = vi.spyOn(toggle, 'focus');
     toggle.click();
     fixture.detectChanges();
 
@@ -85,7 +87,7 @@ describe('NavbarComponent', () => {
     fixture.detectChanges();
 
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(escape.defaultPrevented).toBeFalse();
+    expect(escape.defaultPrevented).toBe(false);
     expect(focus).not.toHaveBeenCalled();
   });
 });
