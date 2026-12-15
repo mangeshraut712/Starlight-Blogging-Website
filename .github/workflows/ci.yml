@@ -36,8 +36,11 @@ jobs:
       - name: Build production bundle
         run: npm run build:prod
 
+      - name: Install Chromium for frontend tests
+        run: npm exec -- playwright install --with-deps --only-shell chromium
+
       - name: Unit tests
-        run: npm run test:ci
+        run: npm run test:ci -- --browsers=ChromiumHeadless
 
       - name: Dependency audit
         run: npm audit --omit=dev --audit-level=high

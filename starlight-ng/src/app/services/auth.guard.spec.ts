@@ -1,16 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
-import { of } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
 import { AuthGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 
 describe('AuthGuard', () => {
   let guard: AuthGuard;
-  let authService: jasmine.SpyObj<AuthService>;
+  let authService: { isLoggedIn: ReturnType<typeof vi.fn<AuthService['isLoggedIn']>>; validateSession: ReturnType<typeof vi.fn<AuthService['validateSession']>> };
 
   beforeEach(() => {
-    authService = jasmine.createSpyObj('AuthService', ['isLoggedIn', 'validateSession']);
+    authService = { isLoggedIn: vi.fn<AuthService['isLoggedIn']>(), validateSession: vi.fn<AuthService['validateSession']>() };
     TestBed.configureTestingModule({
       imports: [RouterTestingModule],
       providers: [
@@ -22,24 +22,19 @@ describe('AuthGuard', () => {
   });
 
   it('redirects guests to login with returnUrl', () => {
-    authService.isLoggedIn.and.returnValue(false);
+    authService.isLoggedIn.mockReturnValue(false);
     const router = TestBed.inject(Router);
     const result = guard.canActivate({} as any, { url: '/new-post' } as any);
     expect(result).toEqual(router.createUrlTree(['/login'], { queryParams: { returnUrl: '/new-post' } }));
   });
 
-  it('allows authenticated users with valid session', (done) => {
-    authService.isLoggedIn.and.returnValue(true);
-    authService.validateSession.and.returnValue(of(true));
+  it('allows authenticated users with valid session', async () => {
+    authService.isLoggedIn.mockReturnValue(true);
+    authService.validateSession.mockReturnValue(of(true));
     const result = guard.canActivate({} as any, { url: '/new-post' } as any);
-    if (typeof result === 'object' && 'subscribe' in result) {
-      result.subscribe(value => {
-        expect(value).toBe(true);
-        done();
-      });
-    } else {
-      fail('expected observable');
-      done();
+    if (typeof result !== 'object' || !('subscribe' in result)) {
+      throw new Error('expected observable');
     }
+    expect(await firstValueFrom(result)).toBe(true);
   });
 });
