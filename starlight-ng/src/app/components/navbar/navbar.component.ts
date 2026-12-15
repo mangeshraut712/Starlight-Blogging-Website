@@ -31,6 +31,13 @@ export class NavbarComponent {
     this.mobileMenuOpen = false;
   }
 
+  dismissMobileMenu(event: Event, toggle: HTMLButtonElement): void {
+    if (!this.mobileMenuOpen) return;
+    event.preventDefault();
+    this.closeMobileMenu();
+    toggle.focus();
+  }
+
   toggleTheme(): void {
     this.themeService.toggleTheme();
   }
