@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 
+const DEFAULT_AUTHOR = 'Starlight';
 const DEFAULT_TITLE = 'StarLight — Professional Publishing Platform';
 const DEFAULT_DESCRIPTION = 'Write and share your stories with the universe. Join the community of writers and readers.';
 
@@ -25,12 +26,7 @@ export class MetaService {
     this.meta.updateTag({ name: 'twitter:card', content: 'summary_large_image' });
     this.meta.updateTag({ name: 'twitter:title', content: fullTitle });
     this.meta.updateTag({ name: 'twitter:description', content: description });
-    if (options.author) {
-      this.meta.updateTag({ name: 'author', content: options.author });
-    }
-    if (options.image) {
-      this.meta.updateTag({ property: 'og:image', content: options.image });
-    }
+    this.updateAuthorAndImage(options.author, options.image);
     this.updateCanonical(window.location.href.split('#')[0]);
   }
 
@@ -42,8 +38,18 @@ export class MetaService {
     this.meta.updateTag({ property: 'og:type', content: 'website' });
     this.meta.updateTag({ name: 'twitter:title', content: DEFAULT_TITLE });
     this.meta.updateTag({ name: 'twitter:description', content: DEFAULT_DESCRIPTION });
+    this.updateAuthorAndImage();
     const base = document.querySelector('base')?.href || window.location.origin;
     this.updateCanonical(base);
+  }
+
+  private updateAuthorAndImage(author?: string, image?: string): void {
+    this.meta.updateTag({ name: 'author', content: author || DEFAULT_AUTHOR });
+    if (image) {
+      this.meta.updateTag({ property: 'og:image', content: image });
+    } else {
+      this.meta.removeTag('property="og:image"');
+    }
   }
 
   private updateCanonical(url: string): void {

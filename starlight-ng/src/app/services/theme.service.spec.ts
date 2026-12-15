@@ -12,6 +12,7 @@ describe('ThemeService', () => {
   beforeEach(() => {
     localStorage.removeItem(STORAGE_KEY);
     document.documentElement.removeAttribute('data-theme');
+    document.documentElement.style.colorScheme = '';
   });
 
   it('uses the system preference when no theme is stored', () => {
@@ -44,4 +45,38 @@ describe('ThemeService', () => {
     expect(localStorage.getItem(STORAGE_KEY)).toBe('dark');
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
   });
+
+  it('initializes and applies the system theme when reading storage is denied', () => {
+    stubSystemPreference(true);
+    spyOn(Storage.prototype, 'getItem').and.throwError('Storage access denied');
+    const service = TestBed.inject(ThemeService);
+    expect(service.currentTheme).toBe('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+  });
+
+  it('initializes when accessing the localStorage property itself is denied', () => {
+    stubSystemPreference(false);
+    spyOnProperty(window, 'localStorage', 'get').and.throwError('Storage access denied');
+    const service = TestBed.inject(ThemeService);
+    expect(service.currentTheme).toBe('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+  });
+
+  it('continues applying and publishing theme changes when persisting fails', () => {
+    stubSystemPreference(false);
+    const service = TestBed.inject(ThemeService);
+    const themes: string[] = [];
+    const subscription = service.theme$.subscribe(theme => themes.push(theme));
+    spyOn(Storage.prototype, 'setItem').and.throwError('Storage quota exceeded');
+    expect(() => service.toggleTheme()).not.toThrow();
+    expect(service.currentTheme).toBe('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+    expect(() => service.toggleTheme()).not.toThrow();
+    expect(service.currentTheme).toBe('light');
+    expect(themes).toEqual(['light', 'dark', 'light']);
+    subscription.unsubscribe();
+  });
+
 });

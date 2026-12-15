@@ -1,3 +1,5 @@
+from datetime import timezone
+from email.utils import format_datetime
 import html
 import re
 import unicodedata
@@ -43,7 +45,7 @@ def make_excerpt(html_content: str, length: int = 160) -> str:
     if len(text) <= length:
         return text
     clipped = text[:length]
-    if ' ' not in clipped:
+    if text[length] == ' ' or ' ' not in clipped:
         return clipped + '...'
     return clipped.rsplit(' ', 1)[0] + '...'
 
@@ -82,3 +84,13 @@ def cdata_safe(value: str) -> str:
     """Keep user text from breaking out of an XML CDATA section and strip invalid XML control characters."""
     cleaned = _INVALID_XML_CHARS.sub("", value or "")
     return cleaned.replace(']]>', ']]]]><![CDATA[>')
+
+
+
+def format_rss_date(value):
+    """Format an optional RSS date; stored naive timestamps represent UTC."""
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return format_datetime(value.astimezone(timezone.utc), usegmt=True)
