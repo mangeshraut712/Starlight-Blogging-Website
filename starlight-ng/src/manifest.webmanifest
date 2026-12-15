@@ -2,7 +2,7 @@
   "name": "StarLight - Share Your Stories",
   "short_name": "StarLight",
   "description": "A modern blogging platform to share your stories with the universe",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#667eea",
