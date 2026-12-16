@@ -45,8 +45,13 @@
           <p class="loading-text">Discovering amazing content...</p>
         </div>
 
+        <div *ngIf="loadFailed" class="feed-footer" role="alert">
+          <p>Stories could not be loaded.</p>
+          <button type="button" class="btn-load-more" (click)="loadPosts(!hasMore)">Try again</button>
+        </div>
+
         <!-- Empty State -->
-        <div *ngIf="!isLoading && (!posts || posts.length === 0)" class="empty-state-modern">
+        <div *ngIf="!isLoading && !loadFailed && (!posts || posts.length === 0)" class="empty-state-modern">
           <div class="empty-state-icon">
             <i class="bi bi-journal-x"></i>
           </div>
@@ -80,7 +85,7 @@
           </div>
 
           <!-- Load More -->
-          <div class="feed-footer" *ngIf="hasMore">
+          <div class="feed-footer" *ngIf="hasMore && !loadFailed">
             <button class="btn-load-more" (click)="loadMore()" [disabled]="isLoadingMore">
               {{ isLoadingMore ? 'Loading...' : 'Load more stories' }}
             </button>
