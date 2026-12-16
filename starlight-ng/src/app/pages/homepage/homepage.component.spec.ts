@@ -77,11 +77,14 @@ describe('HomepageComponent', () => {
     expect(other.componentInstance.sessionOnly).toBe(false);
   });
 
-  it('uses portrait crops for desktop collection thumbnails', () => {
+  it('uses portrait crops sized for the current collection layout', () => {
     const image = fixture.nativeElement.querySelector('.book img');
     const style = getComputedStyle(image);
-    expect(style.height).toBe('96px');
-    expect(style.width).toBe('80px');
+    const compact = window.matchMedia('(max-width: 1040px)').matches;
+    const narrow = window.matchMedia('(max-width: 360px)').matches;
+    const singleColumn = window.matchMedia('(max-width: 850px)').matches;
+    expect(style.height).toBe(compact ? '84px' : '96px');
+    expect(style.width).toBe(narrow || (compact && !singleColumn) ? '60px' : '80px');
     expect(style.objectFit).toBe('cover');
   });
 
