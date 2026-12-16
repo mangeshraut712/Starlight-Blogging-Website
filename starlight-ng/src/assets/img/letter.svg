@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 590">
+ <defs><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".38" numOctaves="3"/></filter></defs>
+ <rect width="860" height="590" fill="#84bcb0"/>
+ <path fill="#447f7a" d="M612 0H860V590H428ZM120 0H310L106 590H0V393Z"/>
+ <g transform="rotate(-14 430 295)">
+ <rect x="201" y="207" width="472" height="304" fill="#143a48"/>
+ <rect x="189" y="194" width="472" height="304" fill="#f1ad64"/>
+ <path d="M189 194 424 45 661 194 426 383Z" fill="#bd583f"/>
+ <path d="M234 265V83H611V274L425 395Z" fill="#fff2cf"/>
+ <path stroke="#68888c" stroke-width="6" stroke-linecap="round" d="M278 141h97m-97 39h272m-272 33h232m-231 32h276m-246 31h217"/>
+ <path d="M189 497 425 319 661 497Z" fill="#ffca8d"/>
+ <circle cx="426" cy="349" r="36" fill="#b53536"/>
+ <path d="M426 323Q427 348 449 349Q427 350 426 374Q425 350 403 349Q425 348 426 323" fill="#ffd58a"/>
+ </g>
+ <path filter="url(#grain)" opacity=".2" d="M0 0H860V590H0z"/>
+</svg>

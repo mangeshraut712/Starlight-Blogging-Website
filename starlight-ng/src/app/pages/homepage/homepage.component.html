@@ -1,81 +1,89 @@
-<!-- Professional Publishing Platform Landing -->
-<section class="hero-pro">
-  <div class="hero-inner">
-    <p class="hero-eyebrow">Professional Publishing Platform</p>
-    <h1>Where every story<br><span class="gradient-text">deserves an audience</span></h1>
-    <p class="hero-lead">
-      StarLight is a modern publishing platform for writers who want reach, beautiful reading experiences,
-      and a community that cares about great content — built for the era beyond the blog post.
-    </p>
-    <div class="hero-cta">
-      <button class="btn-primary-lg" (click)="startWriting()">
-        <i class="bi bi-pencil-square"></i> Start Writing
-      </button>
-      <button class="btn-secondary-lg" (click)="exploreStories()">
-        <i class="bi bi-compass"></i> Explore Stories
-      </button>
-    </div>
-    <div class="hero-stats" *ngIf="!isLoading && hasPlatformActivity()">
-      <div class="stat"><strong>{{ stats.writers }}</strong><span>Writers</span></div>
-      <div class="stat"><strong>{{ stats.posts }}</strong><span>Stories</span></div>
-      <div class="stat"><strong>{{ stats.communities }}</strong><span>Topics</span></div>
-      <div class="stat"><strong>{{ stats.comments }}</strong><span>Discussions</span></div>
-    </div>
-  </div>
-</section>
-
-<section class="features-pro">
-  <div class="container">
-    <h2>Everything you need to publish like a pro</h2>
-    <div class="features-grid">
-      <div class="feature-card">
-        <i class="bi bi-type"></i>
-        <h3>Beautiful Reader</h3>
-        <p>Medium-inspired typography, reading progress, and distraction-free article pages.</p>
+<div class="edition">
+  <section class="feature" aria-label="Featured fiction">
+    <button class="cover" (click)="read(story, reader)" [attr.aria-label]="'Read ' + story.title">
+      <img [src]="'assets/img/' + story.id + '.svg'" alt="" width="860" height="590">
+    </button>
+    <div class="lead-copy">
+      <p class="kicker">Short fiction <span>✦</span> {{ story.topic }}</p>
+      <div aria-live="polite">
+        <h1>{{ story.title }}</h1>
+        <p class="deck">{{ story.intro }}</p>
       </div>
-      <div class="feature-card">
-        <i class="bi bi-people"></i>
-        <h3>Author Profiles</h3>
-        <p>Build your writer identity with public profiles, followers, and story archives.</p>
+      <div class="tools">
+        <button class="solid" (click)="read(story, reader)">Read story <span>↗</span></button>
+        <button class="save" [attr.aria-pressed]="saved.has(story.id)" (click)="toggleSave(story)">
+          <i class="bi" [class.bi-bookmark]="!saved.has(story.id)" [class.bi-bookmark-fill]="saved.has(story.id)"></i>
+          {{ saved.has(story.id) ? 'Saved' : 'Save' }}
+        </button>
       </div>
-      <div class="feature-card">
-        <i class="bi bi-search"></i>
-        <h3>Smart Discovery</h3>
-        <p>Search, trending stories, communities, and personalized reading lists.</p>
-      </div>
-      <div class="feature-card">
-        <i class="bi bi-chat-heart"></i>
-        <h3>Real Engagement</h3>
-        <p>Likes, comments, bookmarks, and shareable links for every story.</p>
+      <div class="pager">
+        <button aria-label="Previous story" (click)="changeStory(-1)">←</button>
+        <span>0{{ featured + 1 }} / 0{{ stories.length }}</span>
+        <button aria-label="Next story" (click)="changeStory(1)">→</button>
       </div>
     </div>
-  </div>
-</section>
-
-<section class="trending-section" *ngIf="trendingPosts.length">
-  <div class="container">
-    <div class="section-header">
+  </section>
+  <section class="shelf" aria-labelledby="collection">
+    <div class="heading">
+      <h2 id="collection">The StarLight collection</h2>
+      <div class="filters">
+        <button [attr.aria-pressed]="!savedOnly" (click)="savedOnly = false">All stories</button>
+        <button [attr.aria-pressed]="savedOnly" (click)="savedOnly = true">Saved ({{ saved.size }})</button>
+      </div>
+    </div>
+    <p class="storage" role="status">{{ sessionOnly ? 'Storage unavailable. Saves last until you leave this page.' : 'Collection saves stay in this browser.' }}</p>
+    <div class="books">
+      <article *ngFor="let item of shelf">
+        <button class="book" (click)="read(item, reader)">
+          <img [src]="'assets/img/' + item.id + '.svg'" width="80" height="96" alt="">
+          <span><small>{{ item.topic }} · 1 min</small>{{ item.title }}</span>
+        </button>
+        <button class="icon-save" [attr.aria-label]="(saved.has(item.id) ? 'Remove ' : 'Save ') + item.title"
+          [attr.aria-pressed]="saved.has(item.id)" (click)="toggleSave(item)">
+          {{ saved.has(item.id) ? '−' : '+' }}
+        </button>
+      </article>
+    </div>
+    <p *ngIf="!shelf.length" class="empty">No saved stories yet. <button (click)="savedOnly = false">Browse the collection</button></p>
+  </section>
+  <section class="community">
+    <div class="heading">
       <h2>Trending on StarLight</h2>
-      <a routerLink="/explore" class="see-all">See all stories →</a>
+      <a routerLink="/explore">Explore stories →</a>
     </div>
-    <div class="trending-grid">
-      <a [routerLink]="['/post', post.slug]" class="trending-card" *ngFor="let post of trendingPosts">
-        <span class="card-topic">{{ post.label }}</span>
+    <p *ngIf="feedStatus === 'loading'" role="status">Loading community stories…</p>
+    <p *ngIf="feedStatus === 'error'" role="status">Community stories are unavailable. <button (click)="loadFeed()">Try again</button></p>
+    <p *ngIf="feedStatus === 'ready' && !trendingPosts.length">No trending stories yet. <a routerLink="/communities">Browse communities</a></p>
+    <div class="books">
+      <a *ngFor="let post of trendingPosts" [routerLink]="['/post',post.slug]">
+        <small>{{ post.label }}</small>
         <h3>{{ post.title }}</h3>
         <p>{{ post.excerpt }}</p>
-        <div class="card-meta">
-          <span>{{ post.author_name }}</span>
-          <span><i class="bi bi-heart"></i> {{ post.likes || 0 }}</span>
-        </div>
+        <span>{{ post.author_name }} · {{ post.likes || 0 }} likes</span>
       </a>
     </div>
-  </div>
-</section>
+  </section>
+  <section class="write">
+    <div>
+      <h2>Write for StarLight</h2>
+      <p *ngIf="hasPlatformActivity()">{{ stats.writers }} writers · {{ stats.posts }} stories · {{ stats.communities }} topics · {{ stats.comments }} discussions</p>
+    </div>
+    <button class="solid" (click)="startWriting()">Start writing ↗</button>
+  </section>
+</div>
 
-<section class="cta-pro">
-  <div class="container">
-    <h2>Ready to share your voice with the world?</h2>
-    <p>Join writers publishing stories that matter. No gatekeeping — just great content.</p>
-    <button class="btn-primary-lg" (click)="startWriting()">Create Your Account</button>
+<dialog #reader aria-labelledby="reader-title" [class.large]="largePrint">
+  <div class="reader-bar">
+    <button (click)="reader.close()">← Close</button>
+    <button aria-label="Larger text" [attr.aria-pressed]="largePrint" (click)="largePrint = !largePrint">Aa</button>
+    <button (click)="toggleSave(story)" [attr.aria-pressed]="saved.has(story.id)">{{ saved.has(story.id) ? 'Saved' : 'Save' }}</button>
   </div>
-</section>
+  <article>
+    <p class="kicker">StarLight collection · {{ story.topic }}</p>
+    <h2 id="reader-title">{{ story.title }}</h2>
+    <img [src]="'assets/img/' + story.id + '.svg'" width="860" height="590" alt="">
+    <p>{{ story.intro }}</p>
+    <p *ngFor="let paragraph of story.paragraphs">{{ paragraph }}</p>
+    <button class="solid" (click)="changeStory(1); reader.scrollTop = 0">Next story →</button>
+  </article>
+</dialog>
