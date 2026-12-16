@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 590">
+ <defs><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ff855e"/><stop offset="1" stop-color="#ffdb91"/></linearGradient>
+ <pattern id="window" width="85" height="160" patternUnits="userSpaceOnUse"><rect x="10" y="25" width="64" height="58" rx="8" fill="#132f3c"/><path d="M15 38h53v12H15Z" fill="#9cd4bf"/></pattern>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".4" numOctaves="3"/></filter></defs>
+ <rect width="860" height="590" fill="url(#sun)"/>
+ <circle cx="598" cy="224" r="147" fill="#ffe7a1"/>
+ <path fill="#db6046" d="M0 301 254 148 456 300 640 190 860 262V590H0Z"/>
+ <path fill="#714654" d="M0 276 172 232 416 349 860 215V590H0Z"/>
+ <path fill="#153845" d="M0 358 338 289 576 361 860 324V590H0Z"/>
+ <g transform="rotate(-6 430 390)">
+ <rect x="-90" y="308" width="840" height="157" rx="31" fill="#f6e9bd"/>
+ <rect x="-90" y="320" width="830" height="93" rx="11" fill="url(#window)"/>
+ <path d="M0 419H750v25H0Z" fill="#da4b38"/>
+ <path stroke="#163543" stroke-width="14" d="M275 308V464M612 308V464"/>
+ <path stroke="#10222d" stroke-width="25" d="M-40 475H920"/>
+ <path d="M-40 287H920M-40 274H920M97 74V502M75 255H175M698 101V478M670 255H771" stroke="#142938" stroke-width="6"/>
+ </g>
+ <path fill="#102632" d="M0 465 195 510 485 453 747 485 860 392V590H0Z"/>
+ <path filter="url(#grain)" opacity=".19" d="M0 0H860V590H0z"/>
+</svg>
