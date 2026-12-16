@@ -2,6 +2,7 @@ from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import UserMixin, LoginManager
 from datetime import datetime, timezone
+from html import unescape
 from sqlalchemy import func, select
 from sqlalchemy.orm import backref, column_property
 from utils import reading_time_minutes
@@ -128,6 +129,8 @@ class Comment(db.Model):
             'author_name': self.author_name,
             'post_id': self.post_id,
             'body': self.body,
+            # Keep the encoded edit value; readers render this value as text.
+            'display_body': unescape(self.body),
             'created_at': self.created_at,
         }
 

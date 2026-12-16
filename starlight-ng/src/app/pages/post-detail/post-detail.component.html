@@ -74,7 +74,7 @@
         <div class="comment-body">
           <strong>{{ comment.author_name }}</strong>
           <span class="comment-date">{{ comment.created_at | date:'medium' }}</span>
-          <p>{{ comment.body }}</p>
+          <p>{{ comment.display_body ?? comment.body }}</p>
         </div>
       </div>
     </div>

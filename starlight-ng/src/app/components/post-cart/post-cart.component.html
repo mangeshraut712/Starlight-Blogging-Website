@@ -65,7 +65,7 @@
           </div>
         </div>
         <div class="comment-content">
-          <div class="comment-post" *ngIf="editingCommentId !== comment.id">{{ comment.body }}</div>
+          <div class="comment-post" *ngIf="editingCommentId !== comment.id">{{ comment.display_body ?? comment.body }}</div>
           <div class="edit-comment-section" *ngIf="editingCommentId === comment.id">
             <label class="visually-hidden" for="edit-comment-{{comment.id}}">Edit comment</label>
             <textarea [id]="'edit-comment-' + comment.id" [(ngModel)]="editingCommentText" class="edit-comment-input" rows="2"></textarea>

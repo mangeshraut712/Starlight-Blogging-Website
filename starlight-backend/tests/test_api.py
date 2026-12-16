@@ -1,5 +1,6 @@
 """Route tests for auth, authorization, validation, and discovery."""
 import datetime
+import pytest
 
 from app import app as flask_app
 from models import Bookmark, Follow, Like, PostModel, UserModel, db
@@ -30,6 +31,28 @@ def _create_post(client, title='A real story', content='<p>Hello readers</p>', l
         'label': label,
         'status': status,
     })
+
+
+@pytest.mark.parametrize('submitted,stored,displayed', [
+    ('Tom & Jerry', 'Tom &amp; Jerry', 'Tom & Jerry'),
+    ('Use &lt;strong&gt; for emphasis.', 'Use &lt;strong&gt; for emphasis.', 'Use <strong> for emphasis.'),
+    ('5 < 10 is true', '5 &lt; 10 is true', '5 < 10 is true'),
+])
+def test_comment_display_preserves_encoded_edit_round_trip(client, submitted, stored, displayed):
+    _register(client, 'comment-round-trip@example.com')
+    _login(client, 'comment-round-trip@example.com')
+    post_id = _create_post(client).get_json()['post']['id']
+    created = client.post(f'/api/posts/{post_id}/comments', json={'body': submitted})
+    assert created.status_code == 200
+    comment = created.get_json()
+    assert comment['body'] == stored
+    assert comment['display_body'] == displayed
+    listed = client.get(f'/api/posts/{post_id}/comments').get_json()
+    assert listed[0]['display_body'] == displayed
+    updated = client.put(f'/api/update-comment/{comment["id"]}', json={'body': comment['body'] + ' Thanks!'})
+    assert updated.status_code == 200
+    assert updated.get_json()['body'] == stored + ' Thanks!'
+    assert updated.get_json()['display_body'] == displayed + ' Thanks!'
 
 
 def test_register_rejects_missing_and_short_passwords(client):
