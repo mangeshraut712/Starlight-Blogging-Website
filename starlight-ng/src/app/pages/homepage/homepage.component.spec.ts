@@ -22,6 +22,7 @@ describe('HomepageComponent', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     localStorage.removeItem(savedKey);
+    for (const story of component.stories) localStorage.removeItem(`${savedKey}.${story.id}`);
   });
 
   it('wraps in both directions and filters the local collection after a reload', () => {
@@ -36,6 +37,52 @@ describe('HomepageComponent', () => {
     expect(second.componentInstance.shelf.map(item => item.id)).toEqual(['letter']);
     second.componentInstance.toggleSave(component.stories[2]);
     expect(second.componentInstance.shelf).toHaveLength(0);
+  });
+
+  it('keeps independent saves and removals from two stale tabs', () => {
+    const other = TestBed.createComponent(HomepageComponent);
+    other.detectChanges();
+    const [first, second, third] = component.stories;
+    component.toggleSave(first);
+    other.componentInstance.toggleSave(second);
+    component.toggleSave(third);
+    other.componentInstance.toggleSave(first);
+    const reloaded = TestBed.createComponent(HomepageComponent);
+    reloaded.detectChanges();
+    expect([...reloaded.componentInstance.saved]).toEqual([second.id, third.id]);
+  });
+
+  it('syncs existing lists, per-story updates and storage clears from another tab', () => {
+    const [first, second] = component.stories;
+    localStorage.setItem(savedKey, JSON.stringify([first.id, 'unknown']));
+    window.dispatchEvent(new StorageEvent('storage', { key: savedKey }));
+    expect([...component.saved]).toEqual([first.id]);
+    component.toggleSave(first);
+    const key = `${savedKey}.${second.id}`;
+    localStorage.setItem(key, 'true');
+    window.dispatchEvent(new StorageEvent('storage', { key }));
+    expect([...component.saved]).toEqual([second.id]);
+    localStorage.removeItem(savedKey);
+    localStorage.removeItem(key);
+    window.dispatchEvent(new StorageEvent('storage', { key: null }));
+    expect(component.saved.size).toBe(0);
+  });
+
+  it('preserves new saves when the previous list is malformed', () => {
+    localStorage.setItem(savedKey, '{');
+    component.toggleSave(component.story);
+    const other = TestBed.createComponent(HomepageComponent);
+    other.detectChanges();
+    expect([...other.componentInstance.saved]).toEqual([component.story.id]);
+    expect(other.componentInstance.sessionOnly).toBe(false);
+  });
+
+  it('uses portrait crops for desktop collection thumbnails', () => {
+    const image = fixture.nativeElement.querySelector('.book img');
+    const style = getComputedStyle(image);
+    expect(style.height).toBe('96px');
+    expect(style.width).toBe('80px');
+    expect(style.objectFit).toBe('cover');
   });
 
   it('retains the selection when storage writes fail', () => {

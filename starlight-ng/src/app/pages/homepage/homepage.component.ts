@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Post } from 'src/app/models/post';
 import { PostService } from 'src/app/services/post.service';
@@ -6,6 +6,15 @@ import { AuthService } from 'src/app/services/auth.service';
 import { collection, Story } from './collection';
 
 const savedKey = 'starlight.short-fiction.saved';
+
+function legacyList(raw: string | null): unknown[] {
+  try {
+    const ids: unknown = JSON.parse(raw ?? '[]');
+    return Array.isArray(ids) ? ids : [];
+  } catch {
+    return [];
+  }
+}
 
 @Component({
   selector: 'app-homepage',
@@ -20,6 +29,7 @@ export class HomepageComponent implements OnInit {
   readonly stories = collection;
   featured = 0;
   saved = new Set<string>();
+  private readonly unsavedChanges = new Map<string, boolean>();
   savedOnly = false;
   sessionOnly = false;
   largePrint = false;
@@ -32,14 +42,7 @@ export class HomepageComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    try {
-      const ids: unknown = JSON.parse(localStorage.getItem(savedKey) ?? '[]');
-      if (Array.isArray(ids)) {
-        this.saved = new Set(collection.filter(story => ids.includes(story.id)).map(story => story.id));
-      }
-    } catch {
-      this.sessionOnly = true;
-    }
+    this.refreshSaved();
     this.loadFeed();
     this.postService.getPlatformStats().subscribe({
       next: (stats) => { this.stats = stats; this.changeDetector.markForCheck(); },
@@ -77,13 +80,41 @@ export class HomepageComponent implements OnInit {
     reader.scrollTop = 0;
   }
 
-  toggleSave(item: Story): void {
-    if (this.saved.has(item.id)) this.saved.delete(item.id);
-    else this.saved.add(item.id);
+  @HostListener('window:storage', ['$event'])
+  onStorage(event: StorageEvent): void {
+    if (event.key === null || event.key === savedKey || event.key.startsWith(`${savedKey}.`)) {
+      this.refreshSaved();
+    }
+  }
+
+  private refreshSaved(): void {
     try {
-      localStorage.setItem(savedKey, JSON.stringify([...this.saved]));
-      this.sessionOnly = false;
+      // Existing reading lists stay valid until a story has its own preference.
+      const legacy = legacyList(localStorage.getItem(savedKey));
+      const saved = new Set<string>();
+      for (const { id } of this.stories) {
+        const value = localStorage.getItem(`${savedKey}.${id}`);
+        const stored = value === null ? legacy.includes(id) : value === 'true';
+        if (this.unsavedChanges.get(id) ?? stored) saved.add(id);
+      }
+      this.saved = saved;
+      this.sessionOnly = this.unsavedChanges.size > 0;
     } catch {
+      this.sessionOnly = true;
+    }
+  }
+
+  toggleSave(item: Story): void {
+    const saving = !this.saved.has(item.id);
+    if (saving) this.saved.add(item.id);
+    else this.saved.delete(item.id);
+    try {
+      // A write in another tab can no longer overwrite a different story.
+      localStorage.setItem(`${savedKey}.${item.id}`, String(saving));
+      this.unsavedChanges.delete(item.id);
+      this.refreshSaved();
+    } catch {
+      this.unsavedChanges.set(item.id, saving);
       this.sessionOnly = true;
     }
   }

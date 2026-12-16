@@ -41,7 +41,7 @@ h2 {font-size:clamp(29px,3vw,40px);line-height:1.15;}
 .books {display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:25px;}
 .books article {gap:10px;}
 .book {flex:1;gap:16px;font:24px/1.14 var(--serif);text-align:left;letter-spacing:-.035em;}
-.book img {object-fit:cover;border-radius:3px;}
+.book img {width:80px;height:96px;flex:none;object-fit:cover;border-radius:3px;}
 small {display:block;font-size:10px;margin-bottom:8px;}
 .community .heading {margin-bottom:20px;}
 .heading a,.empty button,.community p :is(a,button) {font-weight:600;text-decoration:underline;text-underline-offset:4px;}

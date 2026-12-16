@@ -40,6 +40,12 @@ describe('NavbarComponent', () => {
     expect(saved?.getAttribute('href')).toBe('/bookmarks');
   });
 
+  it('keeps the active desktop link white on its purple background', () => {
+    const link = fixture.nativeElement.querySelector('.desktop-nav .nav-link');
+    link.classList.add('active');
+    expect(getComputedStyle(link).color).toBe('rgb(255, 255, 255)');
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });
