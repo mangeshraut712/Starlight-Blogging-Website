@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { User } from 'src/app/models/user';
 import { Post } from 'src/app/models/post';
@@ -7,6 +7,7 @@ import { AuthService } from 'src/app/services/auth.service';
 import { MetaService } from 'src/app/services/meta.service';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-author-profile',
   standalone: false,
   templateUrl: './author-profile.component.html',

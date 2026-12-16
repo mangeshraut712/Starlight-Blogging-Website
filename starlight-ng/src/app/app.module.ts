@@ -1,7 +1,7 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { EditorModule } from '@tinymce/tinymce-angular';
+import { EditorModule, TINYMCE_SCRIPT_SRC } from '@tinymce/tinymce-angular';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogModule } from '@angular/material/dialog';
 import { HttpClientModule } from '@angular/common/http'; 
@@ -71,6 +71,7 @@ import { DataService } from './services/data.service';
     HttpClientModule
   ],
   providers: [
+    { provide: TINYMCE_SCRIPT_SRC, useValue: new URL('tinymce/tinymce.min.js', document.baseURI).href },
     AuthService, 
     DatePipe,
     UserService,

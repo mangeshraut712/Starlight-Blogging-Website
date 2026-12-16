@@ -52,3 +52,7 @@ karma-coverage/
 # Local agent tooling
 .agents/
 skills-lock.json
+
+# Isolated Tester Army runtime and reports
+.venv-tester-army/
+starlight-ng/.e2e/

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Post } from 'src/app/models/post';
 import { AuthService } from 'src/app/services/auth.service';
@@ -19,6 +19,7 @@ function stripTags(value: string): string {
 
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-edit-post',
   standalone: false,
   templateUrl: './edit-post.component.html',

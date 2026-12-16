@@ -13,7 +13,7 @@
 
 /* ================= HEADER SECTION ================= */
 .dashboard-header {
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--card-bg);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid rgba(0, 0, 0, 0.1);
     padding: 4rem 0 3rem;
@@ -23,14 +23,14 @@
 .dashboard-title {
     font-size: 3rem;
     font-weight: 700;
-    color: #1a1a1a;
+    color: var(--text-dark);
     margin-bottom: 0.75rem;
     line-height: 1.2;
 }
 
 .dashboard-subtitle {
     font-size: 1.125rem;
-    color: #6b7280;
+    color: var(--text-muted);
     margin-bottom: 0;
     font-weight: 400;
     line-height: 1.5;
@@ -46,19 +46,19 @@
 
 .sort-label {
     font-weight: 600;
-    color: #374151;
+    color: var(--text-color);
     font-size: 0.95rem;
     margin-bottom: 0;
 }
 
 .modern-select {
     padding: 0.75rem 1rem;
-    border: 2px solid #e5e7eb;
+    border: 2px solid var(--border-color);
     border-radius: 0.5rem;
-    background: white;
+    background: var(--input-bg);
     font-size: 0.95rem;
     font-weight: 500;
-    color: #374151;
+    color: var(--text-color);
     cursor: pointer;
     transition: all 0.2s ease;
     min-width: 200px;
@@ -84,7 +84,7 @@
 .loading-state {
     text-align: center;
     padding: 5rem 2rem;
-    background: white;
+    background: var(--input-bg);
     border-radius: 1rem;
     margin: 2rem auto;
     max-width: 500px;
@@ -112,7 +112,7 @@
 
 .loading-text {
     font-size: 1.125rem;
-    color: #6b7280;
+    color: var(--text-muted);
     font-weight: 500;
     margin: 0;
 }
@@ -121,7 +121,7 @@
 .empty-state-modern {
     text-align: center;
     padding: 5rem 2rem;
-    background: white;
+    background: var(--input-bg);
     border-radius: 1rem;
     margin: 2rem auto;
     max-width: 600px;
@@ -143,7 +143,7 @@
 
 .empty-state-text {
     font-size: 1rem;
-    color: #6b7280;
+    color: var(--text-muted);
     margin-bottom: 2rem;
     line-height: 1.6;
 }
@@ -172,7 +172,7 @@
 .empty-suggestions {
     margin-top: 1rem;
     font-size: 0.9rem;
-    color: #6b7280;
+    color: var(--text-muted);
 }
 
 .suggestion-link {
