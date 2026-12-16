@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { finalize, Subscription } from 'rxjs';
 import { Post } from 'src/app/models/post';
 import { PostService } from 'src/app/services/post.service';
 import { AuthService } from 'src/app/services/auth.service';
@@ -10,7 +11,9 @@ import { ActivatedRoute } from '@angular/router';
   templateUrl: './homepage-posts.component.html',
   styleUrls: ['./homepage-posts.component.css']
 })
-export class HomepagePostsComponent implements OnInit {
+export class HomepagePostsComponent implements OnInit, OnDestroy {
+  private request?: Subscription;
+  loadFailed = false;
   posts: Post[] = [];
   isLoading = false;
   isLoadingMore = false;
@@ -23,6 +26,7 @@ export class HomepagePostsComponent implements OnInit {
   constructor(
     private postService: PostService,
     private authService: AuthService,
+    private changeDetector: ChangeDetectorRef,
     private route: ActivatedRoute
   ) {}
 
@@ -33,42 +37,55 @@ export class HomepagePostsComponent implements OnInit {
     this.loadPosts(true);
   }
 
+  ngOnDestroy(): void {
+    this.request?.unsubscribe();
+  }
+
   loadPosts(reset = false): void {
+    this.request?.unsubscribe();
+    this.loadFailed = false;
     if (reset) {
       this.page = 1;
       this.posts = [];
+      this.hasMore = false;
+      this.total = 0;
     }
     this.isLoading = reset;
     this.isLoadingMore = !reset;
 
+    const finish = () => {
+      this.isLoading = false;
+      this.isLoadingMore = false;
+      this.changeDetector.markForCheck();
+    };
+    const failed = () => { this.loadFailed = true; };
+
     if (this.isMyPostsRoute) {
-      this.postService.getUserPosts().subscribe({
+      this.request = this.postService.getUserPosts().pipe(finalize(finish)).subscribe({
         next: (response) => {
           this.posts = this.sortPosts(response);
+          this.total = response.length;
           this.hasMore = false;
-          this.isLoading = false;
-          this.isLoadingMore = false;
         },
-        error: () => { this.isLoading = false; this.isLoadingMore = false; }
+        error: failed
       });
       return;
     }
 
-    this.postService.getPostsPaginated(this.page, 12, this.sortOption).subscribe({
+    const requestedPage = reset ? 1 : this.page + 1;
+    this.request = this.postService.getPostsPaginated(requestedPage, 12, this.sortOption).pipe(finalize(finish)).subscribe({
       next: (response) => {
+        this.page = requestedPage;
         this.posts = reset ? response.posts : [...this.posts, ...response.posts];
         this.hasMore = response.has_more;
         this.total = response.total;
-        this.isLoading = false;
-        this.isLoadingMore = false;
       },
-      error: () => { this.isLoading = false; this.isLoadingMore = false; }
+      error: failed
     });
   }
 
   loadMore(): void {
     if (!this.hasMore || this.isLoadingMore) return;
-    this.page++;
     this.loadPosts(false);
   }
 
