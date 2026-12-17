@@ -3,7 +3,7 @@
   top: 0;
   left: 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+  background: #201d2d;
   z-index: 2000;
   transition: width 0.1s ease;
 }
@@ -66,7 +66,7 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  background: #201d2d;
   color: white;
   display: flex;
   align-items: center;

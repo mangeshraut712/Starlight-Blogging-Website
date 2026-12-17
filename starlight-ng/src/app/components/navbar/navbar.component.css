@@ -79,13 +79,13 @@
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+  background: linear-gradient(90deg, transparent, rgba(155, 54, 35, 0.1), transparent);
   transition: left 0.5s;
 }
 
 .nav-link:hover {
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
-  color: #667eea;
+  background: linear-gradient(135deg, rgba(155, 54, 35, 0.1) 0%, rgba(32, 29, 45, 0.1) 100%);
+  color: #9b3623;
   transform: translateY(-2px);
 }
 
@@ -94,9 +94,9 @@
 }
 
 .desktop-nav .nav-link.active {
-  background: linear-gradient(135deg, #4d51a9 0%, #69458f 100%);
+  background: #201d2d;
   color: white;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 4px 15px rgba(155, 54, 35, 0.4);
 }
 
 .nav-link i {
@@ -139,18 +139,18 @@
   font-size: 0.85rem;
   border-radius: 0.5rem;
   transition: all 0.2s ease;
-  background: rgba(102, 126, 234, 0.05);
-  border: 1px solid rgba(102, 126, 234, 0.1);
+  background: rgba(155, 54, 35, 0.05);
+  border: 1px solid rgba(155, 54, 35, 0.1);
 }
 
 .quick-link:hover {
-  background: rgba(102, 126, 234, 0.15);
-  color: #667eea;
+  background: rgba(155, 54, 35, 0.15);
+  color: #9b3623;
   transform: translateY(-1px);
 }
 
 .quick-link.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: #201d2d;
   color: white;
 }
 
@@ -169,7 +169,7 @@
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
   background: transparent;
-  border: 1px solid rgba(102, 126, 234, 0.2);
+  border: 1px solid rgba(155, 54, 35, 0.2);
   border-radius: 0.75rem;
   color: var(--text-color);
   font-weight: 600;
@@ -178,14 +178,14 @@
 }
 
 .user-toggle:hover {
-  background: rgba(102, 126, 234, 0.1);
+  background: rgba(155, 54, 35, 0.1);
   transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.2);
+  box-shadow: 0 4px 15px rgba(155, 54, 35, 0.2);
 }
 
 .user-avatar {
   font-size: 1.5rem;
-  color: #667eea;
+  color: #9b3623;
   transition: transform 0.3s ease;
 }
 
@@ -238,8 +238,8 @@
 }
 
 .dropdown-item:hover {
-  background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
-  color: #667eea;
+  background: linear-gradient(135deg, rgba(155, 54, 35, 0.1) 0%, rgba(32, 29, 45, 0.1) 100%);
+  color: #9b3623;
   transform: translateX(4px);
 }
 
@@ -285,12 +285,12 @@ button.mobile-nav-link {
   border-radius: 0.5rem;
   transition: all 0.2s ease;
   background: transparent;
-  border: 1px solid rgba(102, 126, 234, 0.3);
+  border: 1px solid rgba(155, 54, 35, 0.3);
 }
 
 .auth-link:hover {
-  background: rgba(102, 126, 234, 0.1);
-  color: #667eea;
+  background: rgba(155, 54, 35, 0.1);
+  color: #9b3623;
   transform: translateY(-1px);
 }
 
@@ -299,19 +299,19 @@ button.mobile-nav-link {
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: #201d2d;
   color: white;
   text-decoration: none;
   font-weight: 700;
   font-size: 0.85rem;
   border-radius: 0.5rem;
   transition: all 0.2s ease;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 4px 15px rgba(155, 54, 35, 0.3);
 }
 
 .cta-link:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 8px 25px rgba(155, 54, 35, 0.4);
   color: white;
   text-decoration: none;
 }
@@ -337,13 +337,13 @@ button.mobile-nav-link {
 }
 
 .mobile-toggle:hover {
-  background: rgba(102, 126, 234, 0.1);
+  background: rgba(155, 54, 35, 0.1);
 }
 
 .toggle-line {
   width: 24px;
   height: 2px;
-  background: #667eea;
+  background: #9b3623;
   border-radius: 1px;
   transition: all 0.3s ease;
   position: relative;
@@ -410,22 +410,22 @@ button.mobile-nav-link {
   font-size: 1rem;
   border-radius: 0.75rem;
   transition: all 0.3s ease;
-  background: rgba(102, 126, 234, 0.05);
-  border: 1px solid rgba(102, 126, 234, 0.1);
+  background: rgba(155, 54, 35, 0.05);
+  border: 1px solid rgba(155, 54, 35, 0.1);
 }
 
 .mobile-nav-link:hover,
 .mobile-nav-link.active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: #201d2d;
   color: white;
   transform: translateX(5px);
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 4px 15px rgba(155, 54, 35, 0.4);
 }
 
 .mobile-nav-link.special {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: #201d2d;
   color: white;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 4px 15px rgba(155, 54, 35, 0.4);
 }
 
 .mobile-nav-link.logout-mobile {

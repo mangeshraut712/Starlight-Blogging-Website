@@ -1,9 +1,9 @@
 :root {
     /* Color Palette */
-    --primary-color: #667eea;
-    --primary-hover: #5a6fd8;
-    --secondary-color: #764ba2;
-    --secondary-hover: #6a4190;
+    --primary-color: #9b3623;
+    --primary-hover: #792b1c;
+    --secondary-color: #201d2d;
+    --secondary-hover: #40384a;
     --success-color: #28a745;
     --success-hover: #218838;
     --danger-color: #dc3545;
@@ -14,13 +14,13 @@
     --info-hover: #138496;
     
     /* Text Colors */
-    --text-color: #333;
-    --text-muted: #6c757d;
+    --text-color: #201d2d;
+    --text-muted: #665f6b;
     --text-light: #adb5bd;
-    --text-dark: #212529;
+    --text-dark: #201d2d;
     
     /* Background Colors */
-    --background-color: #f4f7f6;
+    --background-color: #fbf9f4;
     --background-light: #f8f9fa;
     --background-dark: #343a40;
     --white: #fff;
@@ -32,10 +32,10 @@
     --gray-300: #dee2e6;
     --gray-400: #ced4da;
     --gray-500: #adb5bd;
-    --gray-600: #6c757d;
+    --gray-600: #665f6b;
     --gray-700: #495057;
     --gray-800: #343a40;
-    --gray-900: #212529;
+    --gray-900: #201d2d;
     
     /* Typography */
     --font-family-sans-serif: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
@@ -99,8 +99,8 @@
     --text-color: #e2e8f0;
     --text-muted: #94a3b8;
     --text-light: #64748b;
-    --text-dark: #f1f5f9;
-    --background-color: #0f172a;
+    --text-dark: #fff8e9;
+    --background-color: #161724;
     --background-light: #1e293b;
     --background-dark: #020617;
     --white: #1e293b;
@@ -111,7 +111,7 @@
     --gray-400: #94a3b8;
     --gray-500: #cbd5e1;
     --gray-600: #e2e8f0;
-    --gray-700: #f1f5f9;
+    --gray-700: #fff8e9;
     --gray-800: #f8fafc;
     --gray-900: #ffffff;
     --card-bg: rgba(30, 41, 59, 0.9);
@@ -411,3 +411,26 @@ input, select, textarea {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* The same masthead and reading rhythm across the library and writing tools. */
+#main-content :is(h1, h2, .dashboard-title, .post-title, .card-title) {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight: 500;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+}
+#main-content { background: var(--background-color); }
+#main-content :is(.login-card, .register-card, .post-card, .new-post-card) {
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 4px 12px rgb(32 29 45 / 6%);
+}
+#main-content :is(.btn-primary, .btn-load-more) {
+    border-radius: 40px;
+    background: #201d2d;
+    color: #fbf9f4;
+    border: 1px solid #665f6b;
+}
+#main-content :is(.btn-primary, .btn-load-more):hover { background: #9b3623; }
+[data-theme="dark"] #main-content a:not(.btn) { color: #ffab86; }

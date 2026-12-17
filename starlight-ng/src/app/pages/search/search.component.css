@@ -58,7 +58,7 @@
 .search-input:focus {
   outline: none;
   border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+  box-shadow: 0 0 0 3px rgba(155, 54, 35, 0.2);
 }
 
 .search-filter {
@@ -78,7 +78,7 @@
 
 .btn-search {
   padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  background: #201d2d;
   color: white;
   border: none;
   border-radius: var(--border-radius);

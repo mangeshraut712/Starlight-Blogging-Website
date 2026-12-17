@@ -13,7 +13,7 @@
   width: 96px;
   height: 96px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  background: #201d2d;
   color: white;
   display: flex;
   align-items: center;

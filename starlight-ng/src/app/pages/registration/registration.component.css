@@ -1,7 +1,7 @@
 /* Modern Registration Page Styles */
 .registration-page {
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--background-color);
   display: flex;
   align-items: center;
   padding: 2rem 0;
@@ -53,23 +53,23 @@
 
 .registration-form .form-control:focus {
   border-color: var(--primary-color);
-  box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+  box-shadow: 0 0 0 0.2rem rgba(155, 54, 35, 0.25);
 }
 
 .registration-form .btn-primary {
-  background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+  background: #201d2d;
   border: none;
   border-radius: 0.5rem;
   padding: 0.75rem 1.5rem;
   font-weight: 600;
   font-size: 1.1rem;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 4px 15px rgba(155, 54, 35, 0.3);
 }
 
 .registration-form .btn-primary:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 8px 25px rgba(155, 54, 35, 0.4);
 }
 
 .registration-form .btn-primary:disabled {
