@@ -1,5 +1,7 @@
 # StarLight Documentation
 
+[Angular client](../starlight-ng) · [Flask service](../starlight-backend) · [Browser journeys](TESTER_ARMY.md)
+
 | Document | Description |
 |----------|-------------|
 | [../README.md](../README.md) | Main project guide — setup, API, deployment |

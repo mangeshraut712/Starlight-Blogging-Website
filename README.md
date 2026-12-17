@@ -1,4 +1,4 @@
-# StarLight — Share Your Stories with the Universe
+# StarLight · Publishing Platform
 
 **"Share your writing with the Universe and let each post become one of its Stars!"**
 
@@ -10,6 +10,10 @@ A modern blogging platform inspired by Medium, built with Angular and Flask. Wri
 
 **Live app:** [mangeshraut712.github.io/Starlight-Blogging-Website](https://mangeshraut712.github.io/Starlight-Blogging-Website/)  
 **API:** [starlight-api-njt0.onrender.com](https://starlight-api-njt0.onrender.com)
+
+Browse communities and open a topic directly. Posting and account features require the Flask service. Check the API origin configuration if a feed fails to load.
+
+[Angular client](starlight-ng) · [Flask service](starlight-backend) · [Browser journeys](docs/TESTER_ARMY.md)
 
 ## Screenshots
 
