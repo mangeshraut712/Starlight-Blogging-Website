@@ -1,27 +1,7 @@
 import { Injectable } from '@angular/core';
+import communities from '../communities.json';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class DataService {
- 
-  communityList:string[]=[
-    "Fantasy",
-    "Essay",
-    "Comedy",
-    "Fiction",
-    "Horror",
-    "Romance",
-    "Adventure",
-    "Technology",
-    "Science",
-    "Business",
-    "Sports",
-    "Music",
-    "Art",
-    "Travel",
-    "Food",
-    "Health"
-  ];
-
+  communityList: string[] = [...communities];
 }

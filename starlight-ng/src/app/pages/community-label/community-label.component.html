@@ -1,14 +1,19 @@
+<header>
+  <a routerLink="/communities">← All communities</a>
+  <h1>{{ label }}</h1>
+</header>
+
 <div *ngIf="isLoading" class="loading-indicator">
   <p>Loading posts...</p>
 </div>
 
 <div *ngIf="!isLoading && loadFailed" class="no-posts" role="alert">
   <p>We couldn't load the posts in this community.</p>
-  <button type="button" (click)="retry()">Try again</button>
+  <button class="btn btn-primary" type="button" (click)="retry()">Try again</button>
 </div>
 
 <div *ngIf="!isLoading && !loadFailed && posts.length === 0" class="no-posts">
-  <p>No posts in this community yet. Be the first to create one!</p>
+  <p>No posts in this community yet. <a routerLink="/new-post">Write the first post</a></p>
 </div>
 
 <div *ngIf="!isLoading && posts.length > 0">

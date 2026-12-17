@@ -6,7 +6,12 @@ import { join } from 'node:path';
 const root = 'dist/starlight-ng';
 const entry = join(root, 'index.html');
 const html = await readFile(entry, 'utf8');
+const communities = JSON.parse(await readFile('src/app/communities.json', 'utf8'));
+if (!communities.every(label => /^[a-zA-Z]+$/.test(label))) {
+  throw new Error('Expected one path segment per community');
+}
 const routes = [
+  ...communities.map(label => 'community/' + label),
   'login',
   'registration',
   'recovery',
