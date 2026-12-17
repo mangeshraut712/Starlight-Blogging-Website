@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, EMPTY, of, switchMap } from 'rxjs';
+import { ActivatedRoute, Params, Router } from '@angular/router';
+import { catchError, EMPTY, map, merge, of, Subject, switchMap, tap } from 'rxjs';
 import { Post } from 'src/app/models/post';
 import { PostService } from 'src/app/services/post.service';
 import { DataService } from 'src/app/services/data.service';
@@ -21,7 +21,12 @@ export class SearchComponent implements OnInit, OnDestroy {
   results: Post[] = [];
   isLoading = false;
   hasSearched = false;
+  searchFailed = false;
+  searchErrorMessage = '';
+  canRetry = false;
   resultCount = 0;
+  private readonly retry$ = new Subject<void>();
+  private lastParams: Params = {};
   private readonly destroyRef = inject(DestroyRef);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
@@ -36,7 +41,12 @@ export class SearchComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.route.queryParams.pipe(
+    // Retries go through the same switchMap as URL changes, so a newer search always
+    // cancels an older one and a retry re-runs the URL's search, not edited form input.
+    merge(
+      this.route.queryParams.pipe(tap(params => { this.lastParams = params; })),
+      this.retry$.pipe(map(() => this.lastParams))
+    ).pipe(
       switchMap(params => {
         this.query = params['q'] || '';
         this.labelFilter = params['label'] || '';
@@ -47,17 +57,25 @@ export class SearchComponent implements OnInit, OnDestroy {
         this.results = [];
         this.resultCount = 0;
         this.hasSearched = false;
+        this.searchFailed = false;
         this.isLoading = false;
         this.changeDetector.markForCheck();
         return EMPTY;
       }),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(response => {
-      this.results = response.results;
-      this.resultCount = response.count;
-      this.isLoading = false;
-      this.changeDetector.markForCheck();
-    });
+    ).subscribe(response => this.showResults(response));
+  }
+
+  retrySearch(): void {
+    if (this.isLoading || !this.canRetry) return;
+    this.retry$.next();
+  }
+
+  private showResults(response: {results: Post[]; count: number}): void {
+    this.results = response.results;
+    this.resultCount = response.count;
+    this.isLoading = false;
+    this.changeDetector.markForCheck();
   }
 
   ngOnDestroy(): void {
@@ -83,6 +101,9 @@ export class SearchComponent implements OnInit, OnDestroy {
   private runSearch() {
     this.isLoading = true;
     this.hasSearched = true;
+    this.searchFailed = false;
+    this.searchErrorMessage = '';
+    this.canRetry = false;
     this.changeDetector.markForCheck();
     this.metaService.setPageMeta({
       title: this.query ? `Search: ${this.query}` : 'Search',
@@ -91,7 +112,22 @@ export class SearchComponent implements OnInit, OnDestroy {
     });
 
     return this.postService.searchPosts(this.query.trim(), this.labelFilter).pipe(
-      catchError(() => of({results: [], count: 0}))
+      // A failed request is not the same as "no posts found": say so and offer a retry.
+      catchError((error: { status?: number }) => {
+        this.searchFailed = true;
+        if (error?.status === 400) {
+          // The API rejects the query itself (for example over 200 characters); retrying won't help.
+          this.searchErrorMessage = "That search couldn't be run. Try a shorter query.";
+          this.canRetry = false;
+        } else if (error?.status === 429) {
+          this.searchErrorMessage = 'Too many searches in a short time. Wait a moment, then try again.';
+          this.canRetry = true;
+        } else {
+          this.searchErrorMessage = "We couldn't reach the server. Your search wasn't run.";
+          this.canRetry = true;
+        }
+        return of({results: [] as Post[], count: 0});
+      })
     );
   }
 
