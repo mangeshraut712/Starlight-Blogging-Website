@@ -42,11 +42,11 @@
           <div class="loading-spinner">
             <div class="spinner-ring"></div>
           </div>
-          <p class="loading-text">Discovering amazing content...</p>
+          <p class="loading-text">Loading stories…</p>
         </div>
 
         <div *ngIf="loadFailed" class="feed-footer" role="alert">
-          <p>Stories could not be loaded.</p>
+          <p>Published stories could not be loaded. <a routerLink="/">Read the StarLight collection</a></p>
           <button type="button" class="btn-load-more" (click)="loadPosts(!hasMore)">Try again</button>
         </div>
 
