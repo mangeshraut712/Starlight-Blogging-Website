@@ -21,6 +21,7 @@ export class SearchComponent implements OnInit, OnDestroy {
   results: Post[] = [];
   isLoading = false;
   hasSearched = false;
+  searchFailed = false;
   resultCount = 0;
   private readonly destroyRef = inject(DestroyRef);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -47,17 +48,25 @@ export class SearchComponent implements OnInit, OnDestroy {
         this.results = [];
         this.resultCount = 0;
         this.hasSearched = false;
+        this.searchFailed = false;
         this.isLoading = false;
         this.changeDetector.markForCheck();
         return EMPTY;
       }),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(response => {
-      this.results = response.results;
-      this.resultCount = response.count;
-      this.isLoading = false;
-      this.changeDetector.markForCheck();
-    });
+    ).subscribe(response => this.showResults(response));
+  }
+
+  retrySearch(): void {
+    if (this.isLoading) return;
+    this.runSearch().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(response => this.showResults(response));
+  }
+
+  private showResults(response: {results: Post[]; count: number}): void {
+    this.results = response.results;
+    this.resultCount = response.count;
+    this.isLoading = false;
+    this.changeDetector.markForCheck();
   }
 
   ngOnDestroy(): void {
@@ -83,6 +92,7 @@ export class SearchComponent implements OnInit, OnDestroy {
   private runSearch() {
     this.isLoading = true;
     this.hasSearched = true;
+    this.searchFailed = false;
     this.changeDetector.markForCheck();
     this.metaService.setPageMeta({
       title: this.query ? `Search: ${this.query}` : 'Search',
@@ -91,7 +101,11 @@ export class SearchComponent implements OnInit, OnDestroy {
     });
 
     return this.postService.searchPosts(this.query.trim(), this.labelFilter).pipe(
-      catchError(() => of({results: [], count: 0}))
+      // A failed request is not the same as "no posts found": say so and offer a retry.
+      catchError(() => {
+        this.searchFailed = true;
+        return of({results: [] as Post[], count: 0});
+      })
     );
   }
 

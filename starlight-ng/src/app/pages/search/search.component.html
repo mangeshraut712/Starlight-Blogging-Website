@@ -43,7 +43,14 @@
       <p>Searching the cosmos...</p>
     </div>
 
-    <div *ngIf="!isLoading && hasSearched" class="search-results">
+    <div *ngIf="!isLoading && hasSearched && searchFailed" class="empty-results" role="alert">
+      <i class="bi bi-exclamation-triangle"></i>
+      <h3>Search is unavailable right now</h3>
+      <p>We couldn't reach the server. Your search wasn't run.</p>
+      <button type="button" class="btn-search" (click)="retrySearch()">Try again</button>
+    </div>
+
+    <div *ngIf="!isLoading && hasSearched && !searchFailed" class="search-results">
       <p class="results-count">
         Found <strong>{{ resultCount }}</strong> result{{ resultCount !== 1 ? 's' : '' }}
         <span *ngIf="query"> for "{{ query }}"</span>
