@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { catchError, map, of, switchMap } from 'rxjs';
+import { catchError, of, Subscription, switchMap } from 'rxjs';
 import { User } from 'src/app/models/user';
 import { Post } from 'src/app/models/post';
 import { UserService } from 'src/app/services/user.service';
@@ -22,6 +22,11 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
   isLoading = true;
   isFollowing = false;
   notFound = false;
+  page = 1;
+  hasMore = false;
+  isLoadingMore = false;
+  loadMoreFailed = false;
+  private moreRequest?: Subscription;
   private readonly destroyRef = inject(DestroyRef);
 
   constructor(
@@ -42,20 +47,44 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
           switchMap(author => {
             this.showAuthor(author);
             return this.userService.getAuthorPosts(this.username).pipe(
-              map(res => res.posts),
-              catchError(() => of([] as Post[]))
+              catchError(() => of(null))
             );
           }),
           catchError(() => {
             this.notFound = true;
-            return of([] as Post[]);
+            return of(null);
           })
         );
       }),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(posts => {
-      this.posts = posts;
+    ).subscribe(res => {
+      this.posts = res?.posts ?? [];
+      this.page = res?.page ?? 1;
+      this.hasMore = !!res?.has_more;
       this.isLoading = false;
+    });
+  }
+
+  /** The author endpoint returns 12 stories per page; fetch the next page on request. */
+  loadMore(): void {
+    if (!this.hasMore || this.isLoadingMore || this.isLoading) return;
+    this.isLoadingMore = true;
+    this.loadMoreFailed = false;
+    this.moreRequest?.unsubscribe();
+    this.moreRequest = this.userService.getAuthorPosts(this.username, this.page + 1).pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: res => {
+        const seen = new Set(this.posts.map(post => post.id));
+        this.posts = [...this.posts, ...res.posts.filter(post => !seen.has(post.id))];
+        this.page = res.page;
+        this.hasMore = res.has_more;
+        this.isLoadingMore = false;
+      },
+      error: () => {
+        this.loadMoreFailed = true;
+        this.isLoadingMore = false;
+      }
     });
   }
 
@@ -69,12 +98,19 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
   }
 
   private startLoading(): void {
-    // Clear the previous author so their profile never shows under another username.
+    // Clear the previous author so their profile never shows under another username, and
+    // cancel any next-page request from the previous visit (even to the same author).
+    this.moreRequest?.unsubscribe();
+    this.moreRequest = undefined;
     this.isLoading = true;
     this.notFound = false;
     this.author = undefined;
     this.posts = [];
     this.isFollowing = false;
+    this.page = 1;
+    this.hasMore = false;
+    this.isLoadingMore = false;
+    this.loadMoreFailed = false;
   }
 
   private showAuthor(author: User): void {

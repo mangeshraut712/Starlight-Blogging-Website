@@ -24,7 +24,7 @@ function page(...titles: string[]): PostsPage {
 describe('AuthorProfileComponent', () => {
   let params: BehaviorSubject<{ username: string }>;
   let authors: Record<string, Subject<User>>;
-  let users: { getAuthor: (u: string) => Subject<User>; getAuthorPosts: (u: string) => unknown; followUser: () => unknown };
+  let users: { getAuthor: (u: string) => Subject<User>; getAuthorPosts: (u: string, page?: number) => unknown; followUser: () => unknown };
   let fixture: ComponentFixture<AuthorProfileComponent>;
   let component: AuthorProfileComponent;
 
@@ -107,5 +107,95 @@ describe('AuthorProfileComponent', () => {
     expect(component.isLoading).toBe(false);
     expect(text()).toContain('Ada Writer');
     expect(text()).toContain('No published stories yet.');
+  });
+
+  describe('more than one page of stories', () => {
+    function pageOf(n: number, ids: number[], hasMore: boolean): PostsPage {
+      const posts = ids.map(id => ({ id, title: 'Story ' + id, slug: 's' + id, excerpt: '', likes: 0 }) as unknown as Post);
+      return { posts, page: n, per_page: 2, total: 5, has_more: hasMore };
+    }
+    const button = () =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find(b =>
+        /Load more|Try again/.test(b.textContent ?? '')
+      );
+
+    it('loads the next page on request and hides the button on the last page', () => {
+      const requested: number[] = [];
+      users.getAuthorPosts = (_u: string, n = 1) => {
+        requested.push(n);
+        return of(n === 1 ? pageOf(1, [1, 2], true) : n === 2 ? pageOf(2, [2, 3, 4], true) : pageOf(3, [5], false));
+      };
+      authors['ada'].next(author(1, 'ada', 'Ada'));
+      fixture.detectChanges();
+      expect(component.posts.map(p => p.id)).toEqual([1, 2]);
+      expect(button()?.textContent).toContain('Load more stories');
+
+      button()?.click();
+      fixture.detectChanges();
+      expect(component.posts.map(p => p.id)).toEqual([1, 2, 3, 4]);
+
+      button()?.click();
+      fixture.detectChanges();
+      expect(requested).toEqual([1, 2, 3]);
+      expect(component.posts.map(p => p.id)).toEqual([1, 2, 3, 4, 5]);
+      expect(component.hasMore).toBe(false);
+      expect(button()).toBeUndefined();
+    });
+
+    it('keeps the loaded stories and offers a retry when the next page fails', () => {
+      let fail = true;
+      users.getAuthorPosts = (_u: string, n = 1) =>
+        n === 1 ? of(pageOf(1, [1, 2], true)) : fail ? throwError(() => new Error('down')) : of(pageOf(2, [3], false));
+      authors['ada'].next(author(1, 'ada', 'Ada'));
+      fixture.detectChanges();
+
+      button()?.click();
+      fixture.detectChanges();
+      expect(component.posts.map(p => p.id)).toEqual([1, 2]);
+      expect(text()).toContain("Couldn't load more stories.");
+      expect(button()?.textContent).toContain('Try again');
+
+      fail = false;
+      button()?.click();
+      fixture.detectChanges();
+      expect(component.posts.map(p => p.id)).toEqual([1, 2, 3]);
+      expect(text()).not.toContain("Couldn't load more stories.");
+    });
+
+    it('drops a next-page reply that arrives after the reader moved to another author', () => {
+      const late = new Subject<PostsPage>();
+      users.getAuthorPosts = (u: string, n = 1) => (n === 1 ? of(pageOf(1, u === 'ada' ? [1] : [9], true)) : late);
+      authors['ada'].next(author(1, 'ada', 'Ada'));
+      fixture.detectChanges();
+      button()?.click();
+
+      params.next({ username: 'bob' });
+      authors['bob'].next(author(2, 'bob', 'Bob'));
+      late.next(pageOf(2, [2], false));
+      fixture.detectChanges();
+      expect(component.posts.map(p => p.id)).toEqual([9]);
+      expect(component.page).toBe(1);
+    });
+
+    it('drops a pending next page when the reader leaves and comes back to the same author', () => {
+      const late = new Subject<PostsPage>();
+      users.getAuthorPosts = (_u: string, n = 1) => (n === 1 ? of(pageOf(1, [1, 2], true)) : late);
+      authors['ada'].next(author(1, 'ada', 'Ada'));
+      fixture.detectChanges();
+      button()?.click();
+      expect(late.observed).toBe(true);
+
+      params.next({ username: 'bob' });
+      params.next({ username: 'ada' });
+      expect(late.observed).toBe(false);
+      authors['ada'].next(author(1, 'ada', 'Ada'));
+      late.next(pageOf(3, [5], false));
+      late.error(new Error('late failure'));
+      fixture.detectChanges();
+      expect(component.posts.map(p => p.id)).toEqual([1, 2]);
+      expect(component.page).toBe(1);
+      expect(component.hasMore).toBe(true);
+      expect(component.loadMoreFailed).toBe(false);
+    });
   });
 });
