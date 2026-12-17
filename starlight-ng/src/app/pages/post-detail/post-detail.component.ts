@@ -1,5 +1,7 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { catchError, EMPTY, of, switchMap } from 'rxjs';
 import { SecurityContext } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Post } from 'src/app/models/post';
@@ -40,6 +42,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   readingProgress = 0;
   safeContent = '';
   shareCopied = false;
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private route: ActivatedRoute,
@@ -53,10 +56,30 @@ export class PostDetailComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     window.addEventListener('scroll', this.onScroll);
-    this.route.params.subscribe(params => {
-      const slug = params['slug'];
-      if (slug) this.loadPost(slug);
-    });
+    // The router reuses this component when only the slug changes (for example Back and
+    // Forward between stories), so each navigation resets the page, and switchMap drops
+    // replies for the story the reader already left.
+    this.route.params.pipe(
+      switchMap(params => {
+        const slug = params['slug'];
+        if (!slug) return EMPTY;
+        this.resetStory();
+        return this.postService.getPostBySlug(slug).pipe(
+          switchMap(post => {
+            this.showPost(post);
+            return post.id
+              ? this.postService.getPostComments(post.id).pipe(catchError(() => of([] as Comment[])))
+              : of([] as Comment[]);
+          }),
+          catchError(() => {
+            this.errorMessage = 'This story could not be found.';
+            this.isLoading = false;
+            return EMPTY;
+          })
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(comments => this.comments = comments);
   }
 
   ngOnDestroy(): void {
@@ -71,36 +94,31 @@ export class PostDetailComponent implements OnInit, OnDestroy {
     this.readingProgress = scrollHeight > 0 ? Math.min(100, (scrollTop / scrollHeight) * 100) : 0;
   };
 
-  loadPost(slug: string): void {
+  private resetStory(): void {
     this.isLoading = true;
-    this.postService.getPostBySlug(slug).subscribe({
-      next: (post) => {
-        this.post = post;
-        const sanitized = this.sanitizer.sanitize(SecurityContext.HTML, post.content || '') || '';
-        this.safeContent = sanitized;
-        this.isBookmarked = !!post.is_bookmarked;
-        this.isFollowing = !!post.is_following_author;
-        this.isLiked = !!post.is_liked;
-        this.metaService.setPageMeta({
-          title: post.title || 'Story',
-          description: post.excerpt || '',
-          author: post.author_name
-        });
-        this.loadComments();
-        this.isLoading = false;
-      },
-      error: () => {
-        this.errorMessage = 'This story could not be found.';
-        this.isLoading = false;
-      }
-    });
+    this.errorMessage = '';
+    this.post = new Post();
+    this.comments = [];
+    this.newComment = '';
+    this.safeContent = '';
+    this.isLiked = false;
+    this.isBookmarked = false;
+    this.isFollowing = false;
+    this.readingProgress = 0;
   }
 
-  loadComments(): void {
-    if (!this.post.id) return;
-    this.postService.getPostComments(this.post.id).subscribe({
-      next: (comments) => this.comments = comments
+  private showPost(post: Post): void {
+    this.post = post;
+    this.safeContent = this.sanitizer.sanitize(SecurityContext.HTML, post.content || '') || '';
+    this.isBookmarked = !!post.is_bookmarked;
+    this.isFollowing = !!post.is_following_author;
+    this.isLiked = !!post.is_liked;
+    this.metaService.setPageMeta({
+      title: post.title || 'Story',
+      description: post.excerpt || '',
+      author: post.author_name
     });
+    this.isLoading = false;
   }
 
   getReadingTime(): number {
