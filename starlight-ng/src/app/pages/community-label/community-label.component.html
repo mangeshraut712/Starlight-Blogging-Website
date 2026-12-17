@@ -2,10 +2,15 @@
   <p>Loading posts...</p>
 </div>
 
-<div *ngIf="!isLoading && (!posts || posts.length === 0)" class="no-posts">
+<div *ngIf="!isLoading && loadFailed" class="no-posts" role="alert">
+  <p>We couldn't load the posts in this community.</p>
+  <button type="button" (click)="retry()">Try again</button>
+</div>
+
+<div *ngIf="!isLoading && !loadFailed && posts.length === 0" class="no-posts">
   <p>No posts in this community yet. Be the first to create one!</p>
 </div>
 
-<div *ngIf="!isLoading && posts && posts.length > 0">
+<div *ngIf="!isLoading && posts.length > 0">
   <app-post-cart [currentPost]="cpost"  *ngFor="let cpost of posts"></app-post-cart>
 </div>
