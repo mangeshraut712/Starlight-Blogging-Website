@@ -111,7 +111,7 @@ test('profile name update persists and logout clears the server session',async({
  const state=await browser.evaluate(async()=> ({user:await (await fetch('/api/current_user')).json(),bookmarks:(await fetch('/api/bookmarks')).status}));await expect(state.user.error).toContain('Not authorized');await expect(state.user.id).toBe(undefined);await expect(state.bookmarks).toBe(401);
 });
 test('development recovery resets a synthetic password locally without email delivery',async({app,browser,screen})=>{
- await localOnly(browser);await app.open('/recovery');await screen.getByPlaceholder('Email address',{exact:true}).fill('reader@example.test');await screen.getByRole('button',{name:'Submit',exact:true}).click();
+ await localOnly(browser);await app.open('/recovery');await screen.getByPlaceholder('Email address',{exact:true}).fill('reader@example.test');await screen.getByRole('button',{name:'Send reset link',exact:true}).click();
  await screen.getByPlaceholder('New Password',{exact:true}).fill('NewReaderPassword123!');await screen.getByPlaceholder('Confirm Password',{exact:true}).fill('NewReaderPassword123!');await screen.getByRole('button',{name:'Change Password',exact:true}).click();
  await expect(screen.getByRole('heading',{name:'Welcome Back'})).toBeVisible();await screen.getByLabel('Email Address').fill('reader@example.test');await screen.getByLabel('Password',{exact:true}).fill('NewReaderPassword123!');await screen.getByRole('button',{name:'Sign In',exact:true}).click();await expect(browser).toHaveURL('/explore');
 });
