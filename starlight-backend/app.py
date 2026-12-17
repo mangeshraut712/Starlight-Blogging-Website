@@ -57,12 +57,15 @@ app.config['SESSION_COOKIE_SAMESITE'] = 'None' if is_production else 'Lax'
 if is_production:
     app.config['SESSION_COOKIE_SECURE'] = True
 
-site_url = os.environ.get(
-    'SITE_URL',
-    'https://mangeshraut712.github.io/Starlight-Blogging-Website'
-).rstrip('/')
+_pages_origin = 'https://mangeshraut712.github.io'
+_pages_site = _pages_origin + '/Starlight-Blogging-Website'
+site_url = os.environ.get('SITE_URL', _pages_site).rstrip('/')
 # Wildcard origins plus credentialed cookies let any site ride the session.
 _default_origins = 'http://localhost:4200,http://127.0.0.1:4200'
+# A manually deployed Pages backend may not inherit render.yaml.
+# Keep explicit allowlists authoritative, including an empty one.
+if is_production:
+    _default_origins = _pages_origin if site_url == _pages_site else ''
 allowed_origins = [
     origin.strip()
     for origin in os.environ.get('ALLOWED_ORIGINS', _default_origins).split(',')
