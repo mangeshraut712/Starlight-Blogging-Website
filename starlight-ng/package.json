@@ -8,6 +8,7 @@
     "dev": "ng serve --port=4200 --proxy-config proxy.conf.json",
     "serve": "ng serve --port=4200 --proxy-config proxy.conf.json",
     "build": "ng build",
+    "postbuild:prod": "node scripts/static-routes.mjs",
     "build:prod": "ng build --configuration production",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
