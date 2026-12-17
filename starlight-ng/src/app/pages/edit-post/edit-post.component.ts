@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { EMPTY, catchError, switchMap } from 'rxjs';
 import { Post } from 'src/app/models/post';
 import { AuthService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
@@ -32,6 +34,9 @@ export class EditPostComponent implements OnInit {
   errorMessage = '';
   isLoading = false;
   isSaving = false;
+  /** The post could not be opened for editing, so the form stays hidden. */
+  loadFailed = false;
+  private readonly destroyRef = inject(DestroyRef);
 
   editorConfig = {
     base_url: tinymceBaseUrl(),
@@ -61,24 +66,51 @@ export class EditPostComponent implements OnInit {
       return;
     }
 
-    this.route.params.subscribe(params => {
-      this.postId = +params['id'];
-      this.loadPost();
-    });
+    // The component is reused when only :id changes, so every navigation starts from a
+    // blank form, and switchMap drops a late reply for the post we just left.
+    this.route.params.pipe(
+      switchMap(params => {
+        this.startLoading(+params['id']);
+        if (!Number.isInteger(this.postId) || this.postId <= 0) {
+          this.failLoad('Post not found or you do not have permission to edit it.');
+          return EMPTY;
+        }
+        return this.postService.getPost(this.postId).pipe(
+          catchError(() => {
+            this.failLoad('Post not found or you do not have permission to edit it.');
+            return EMPTY;
+          })
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(data => this.showPost(data));
   }
 
-  loadPost(): void {
+  private startLoading(id: number): void {
+    this.postId = id;
+    this.post = new Post();
+    this.errorMessage = '';
+    this.loadFailed = false;
+    this.isSaving = false;
     this.isLoading = true;
-    this.postService.getPost(this.postId).subscribe({
-      next: (data: any) => {
-        this.post = data;
-        this.isLoading = false;
-      },
-      error: () => {
-        this.errorMessage = 'Post not found or you do not have permission to edit it.';
-        this.isLoading = false;
-      }
-    });
+  }
+
+  private failLoad(message: string): void {
+    this.errorMessage = message;
+    this.loadFailed = true;
+    this.isLoading = false;
+  }
+
+  private showPost(data: Post): void {
+    // GET /api/posts/:id returns any published post, so check ownership here instead
+    // of letting someone edit a stranger's story and only fail when they press Save.
+    const uid = Number(this.authService.getUid());
+    if (!uid || data.author_id !== uid) {
+      this.failLoad('You can only edit your own posts.');
+      return;
+    }
+    this.post = data;
+    this.isLoading = false;
   }
 
   cancelEdit(): void {
@@ -86,7 +118,7 @@ export class EditPostComponent implements OnInit {
   }
 
   savePost(): void {
-    if (this.isSaving || !this.validateForm()) return;
+    if (this.isSaving || this.loadFailed || !this.validateForm()) return;
 
     this.isSaving = true;
     this.errorMessage = '';
