@@ -205,13 +205,13 @@ def apply_post_sort(query, sort):
     if sort == 'oldest':
         return query.order_by(PostModel.created_at.asc(), PostModel.id.asc())
     if sort in ('most_liked', 'popular'):
-        return query.order_by(desc(PostModel.likes), desc(PostModel.created_at))
+        return query.order_by(desc(PostModel.likes), desc(PostModel.created_at), desc(PostModel.id))
     if sort == 'least_liked':
-        return query.order_by(PostModel.likes.asc(), desc(PostModel.created_at))
+        return query.order_by(PostModel.likes.asc(), desc(PostModel.created_at), desc(PostModel.id))
     if sort == 'alphabetical':
-        return query.order_by(PostModel.title.asc(), desc(PostModel.created_at))
+        return query.order_by(PostModel.title.asc(), desc(PostModel.created_at), desc(PostModel.id))
     if sort == 'trending':
-        return query.order_by(desc(PostModel.likes + PostModel.view_count), desc(PostModel.created_at))
+        return query.order_by(desc(PostModel.likes + PostModel.view_count), desc(PostModel.created_at), desc(PostModel.id))
     return query.order_by(desc(PostModel.created_at), desc(PostModel.id))
 
 @app.before_request
@@ -799,7 +799,7 @@ def trending_posts():
     posts = (
         published_posts_query()
         .options(joinedload(PostModel.author))
-        .order_by(desc(PostModel.likes + PostModel.view_count), desc(PostModel.created_at))
+        .order_by(desc(PostModel.likes + PostModel.view_count), desc(PostModel.created_at), desc(PostModel.id))
         .limit(limit)
         .all()
     )
@@ -855,7 +855,7 @@ def get_author_posts(username):
         return jsonify({'error': 'Author not found'}), 404
     page = request.args.get('page', 1, type=int)
     per_page = request.args.get('per_page', 12, type=int)
-    query = published_posts_query().filter_by(author_id=user.id).order_by(desc(PostModel.created_at))
+    query = published_posts_query().filter_by(author_id=user.id).order_by(desc(PostModel.created_at), desc(PostModel.id))
     return jsonify(paginate_query(query, page, per_page))
 
 
@@ -929,7 +929,7 @@ def follow_user(user_id):
 
 @app.route('/api/feed/rss', methods=['GET'])
 def rss_feed():
-    posts = published_posts_query().order_by(desc(PostModel.created_at)).limit(20).all()
+    posts = published_posts_query().order_by(desc(PostModel.created_at), desc(PostModel.id)).limit(20).all()
     items = []
     for post in posts:
         title = html.escape(post.title or '')
