@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 
 import { SearchComponent } from './search.component';
 import { PostService } from 'src/app/services/post.service';
@@ -83,7 +83,7 @@ describe('SearchComponent', () => {
     fixture.detectChanges();
     expect(component.searchFailed).toBe(true);
     expect(component.isLoading).toBe(false);
-    expect(text()).toContain('Search is unavailable right now');
+    expect(text()).toContain("couldn't reach the server");
     expect(text()).not.toContain('No posts found');
     expect(text()).not.toContain('Found 0 results');
 
@@ -96,7 +96,7 @@ describe('SearchComponent', () => {
     expect(calls).toEqual([['moon', ''], ['moon', '']]);
     expect(component.searchFailed).toBe(false);
     expect(text()).toContain('Found 1 result');
-    expect(text()).not.toContain('Search is unavailable');
+    expect(text()).not.toContain("couldn't reach the server");
   });
 
   it('clears an earlier failure when the query is removed', () => {
@@ -107,7 +107,7 @@ describe('SearchComponent', () => {
     fixture.detectChanges();
     expect(component.searchFailed).toBe(false);
     expect(component.hasSearched).toBe(false);
-    expect(text()).not.toContain('Search is unavailable');
+    expect(text()).not.toContain("couldn't reach the server");
   });
 
   it('search() trims the query into the URL and skips empty searches', () => {
@@ -123,5 +123,55 @@ describe('SearchComponent', () => {
       queryParams: { q: 'moon', label: null },
       replaceUrl: true,
     }));
+  });
+
+  it('retries the search in the URL, not edited form input', () => {
+    reply = () => throwError(() => ({ status: 503 }));
+    params.next({ q: 'moon' });
+    fixture.detectChanges();
+    component.query = 'edited';
+    reply = () => of(found('Moon'));
+    component.retrySearch();
+    fixture.detectChanges();
+    expect(calls).toEqual([['moon', ''], ['moon', '']]);
+    expect(component.query).toBe('moon');
+  });
+
+  it('lets a newer search cancel a pending retry', () => {
+    reply = () => throwError(() => ({ status: 503 }));
+    params.next({ q: 'moon' });
+    fixture.detectChanges();
+
+    const pending = new Subject<SearchResponse>();
+    reply = () => pending;
+    component.retrySearch();
+    reply = () => of(found('Mars'));
+    params.next({ q: 'mars' });
+    pending.next(found('Late moon'));
+    pending.error({ status: 503 });
+    fixture.detectChanges();
+    expect(component.results.map(r => r.title)).toEqual(['Mars']);
+    expect(component.searchFailed).toBe(false);
+  });
+
+  it('does not offer a retry for a rejected query and explains rate limiting', () => {
+    reply = () => throwError(() => ({ status: 400 }));
+    params.next({ q: 'x'.repeat(10) });
+    fixture.detectChanges();
+    expect(text()).toContain("That search couldn't be run");
+    expect(component.canRetry).toBe(false);
+    component.retrySearch();
+    expect(calls.length).toBe(1);
+
+    reply = () => throwError(() => ({ status: 429 }));
+    params.next({ q: 'again' });
+    fixture.detectChanges();
+    expect(text()).toContain('Too many searches');
+    expect(component.canRetry).toBe(true);
+  });
+
+  it('limits the query box to the API maximum', () => {
+    const input = (fixture.nativeElement as HTMLElement).querySelector('#search-query');
+    expect(input?.getAttribute('maxlength')).toBe('200');
   });
 });

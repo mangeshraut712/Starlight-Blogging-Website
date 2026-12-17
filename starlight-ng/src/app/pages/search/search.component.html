@@ -17,6 +17,7 @@
           name="query"
           placeholder="Search posts, authors, topics..."
           autocomplete="off"
+          maxlength="200"
         />
       </div>
 
@@ -45,9 +46,9 @@
 
     <div *ngIf="!isLoading && hasSearched && searchFailed" class="empty-results" role="alert">
       <i class="bi bi-exclamation-triangle"></i>
-      <h3>Search is unavailable right now</h3>
-      <p>We couldn't reach the server. Your search wasn't run.</p>
-      <button type="button" class="btn-search" (click)="retrySearch()">Try again</button>
+      <h3>Search didn't work</h3>
+      <p>{{ searchErrorMessage }}</p>
+      <button type="button" class="btn-search" *ngIf="canRetry" (click)="retrySearch()">Try again</button>
     </div>
 
     <div *ngIf="!isLoading && hasSearched && !searchFailed" class="search-results">
