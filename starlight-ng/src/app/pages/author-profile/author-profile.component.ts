@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { catchError, map, of, switchMap } from 'rxjs';
 import { User } from 'src/app/models/user';
 import { Post } from 'src/app/models/post';
 import { UserService } from 'src/app/services/user.service';
@@ -19,6 +21,8 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
   username = '';
   isLoading = true;
   isFollowing = false;
+  notFound = false;
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private route: ActivatedRoute,
@@ -28,9 +32,30 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    this.route.params.subscribe(params => {
-      this.username = params['username'];
-      this.loadAuthor();
+    // switchMap drops the previous author's responses when the route changes, so a
+    // slow reply for one author can never overwrite the page of the next.
+    this.route.params.pipe(
+      switchMap(params => {
+        this.username = params['username'];
+        this.startLoading();
+        return this.userService.getAuthor(this.username).pipe(
+          switchMap(author => {
+            this.showAuthor(author);
+            return this.userService.getAuthorPosts(this.username).pipe(
+              map(res => res.posts),
+              catchError(() => of([] as Post[]))
+            );
+          }),
+          catchError(() => {
+            this.notFound = true;
+            return of([] as Post[]);
+          })
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(posts => {
+      this.posts = posts;
+      this.isLoading = false;
     });
   }
 
@@ -43,29 +68,21 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
     return this.authService.isLoggedIn() && !!this.author?.id && this.author.id !== uid;
   }
 
-  loadAuthor(): void {
+  private startLoading(): void {
+    // Clear the previous author so their profile never shows under another username.
     this.isLoading = true;
-    this.userService.getAuthor(this.username).subscribe({
-      next: (author) => {
-        this.author = author;
-        this.isFollowing = !!author.is_following;
-        this.metaService.setPageMeta({
-          title: `${author.first} ${author.last}`,
-          description: author.bio || `Stories by ${author.first} ${author.last} on StarLight`
-        });
-        this.loadPosts();
-      },
-      error: () => { this.isLoading = false; }
-    });
+    this.notFound = false;
+    this.author = undefined;
+    this.posts = [];
+    this.isFollowing = false;
   }
 
-  loadPosts(): void {
-    this.userService.getAuthorPosts(this.username).subscribe({
-      next: (res) => {
-        this.posts = res.posts;
-        this.isLoading = false;
-      },
-      error: () => { this.isLoading = false; }
+  private showAuthor(author: User): void {
+    this.author = author;
+    this.isFollowing = !!author.is_following;
+    this.metaService.setPageMeta({
+      title: `${author.first} ${author.last}`,
+      description: author.bio || `Stories by ${author.first} ${author.last} on StarLight`
     });
   }
 

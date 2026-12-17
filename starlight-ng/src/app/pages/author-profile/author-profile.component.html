@@ -39,5 +39,13 @@
 </div>
 
 <ng-template #loading>
-  <div class="loading-state" role="status" aria-live="polite"><div class="spinner-ring"></div><p class="visually-hidden">Loading author</p></div>
+  <div class="loading-state" role="status" aria-live="polite" *ngIf="isLoading || !notFound; else missing"><div class="spinner-ring"></div><p class="visually-hidden">Loading author</p></div>
+</ng-template>
+
+<ng-template #missing>
+  <div class="author-page" role="status">
+    <h1>Author not found</h1>
+    <p class="empty">There is no StarLight writer called &#64;{{ username }}.</p>
+    <a routerLink="/explore">Explore stories</a>
+  </div>
 </ng-template>
