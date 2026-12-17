@@ -176,5 +176,26 @@ describe('AuthorProfileComponent', () => {
       expect(component.posts.map(p => p.id)).toEqual([9]);
       expect(component.page).toBe(1);
     });
+
+    it('drops a pending next page when the reader leaves and comes back to the same author', () => {
+      const late = new Subject<PostsPage>();
+      users.getAuthorPosts = (_u: string, n = 1) => (n === 1 ? of(pageOf(1, [1, 2], true)) : late);
+      authors['ada'].next(author(1, 'ada', 'Ada'));
+      fixture.detectChanges();
+      button()?.click();
+      expect(late.observed).toBe(true);
+
+      params.next({ username: 'bob' });
+      params.next({ username: 'ada' });
+      expect(late.observed).toBe(false);
+      authors['ada'].next(author(1, 'ada', 'Ada'));
+      late.next(pageOf(3, [5], false));
+      late.error(new Error('late failure'));
+      fixture.detectChanges();
+      expect(component.posts.map(p => p.id)).toEqual([1, 2]);
+      expect(component.page).toBe(1);
+      expect(component.hasMore).toBe(true);
+      expect(component.loadMoreFailed).toBe(false);
+    });
   });
 });

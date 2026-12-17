@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { catchError, of, switchMap } from 'rxjs';
+import { catchError, of, Subscription, switchMap } from 'rxjs';
 import { User } from 'src/app/models/user';
 import { Post } from 'src/app/models/post';
 import { UserService } from 'src/app/services/user.service';
@@ -26,6 +26,7 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
   hasMore = false;
   isLoadingMore = false;
   loadMoreFailed = false;
+  private moreRequest?: Subscription;
   private readonly destroyRef = inject(DestroyRef);
 
   constructor(
@@ -67,14 +68,13 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
   /** The author endpoint returns 12 stories per page; fetch the next page on request. */
   loadMore(): void {
     if (!this.hasMore || this.isLoadingMore || this.isLoading) return;
-    const username = this.username;
     this.isLoadingMore = true;
     this.loadMoreFailed = false;
-    this.userService.getAuthorPosts(username, this.page + 1).pipe(
+    this.moreRequest?.unsubscribe();
+    this.moreRequest = this.userService.getAuthorPosts(this.username, this.page + 1).pipe(
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
       next: res => {
-        if (username !== this.username) return;
         const seen = new Set(this.posts.map(post => post.id));
         this.posts = [...this.posts, ...res.posts.filter(post => !seen.has(post.id))];
         this.page = res.page;
@@ -82,7 +82,6 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
         this.isLoadingMore = false;
       },
       error: () => {
-        if (username !== this.username) return;
         this.loadMoreFailed = true;
         this.isLoadingMore = false;
       }
@@ -99,7 +98,10 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
   }
 
   private startLoading(): void {
-    // Clear the previous author so their profile never shows under another username.
+    // Clear the previous author so their profile never shows under another username, and
+    // cancel any next-page request from the previous visit (even to the same author).
+    this.moreRequest?.unsubscribe();
+    this.moreRequest = undefined;
     this.isLoading = true;
     this.notFound = false;
     this.author = undefined;
