@@ -11,7 +11,18 @@
             <p class="text-muted mb-0">Update your story</p>
           </div>
 
-          <div class="card-body" *ngIf="!isLoading; else loadingTpl">
+          <ng-container *ngIf="!isLoading; else loadingTpl">
+          <div class="card-body text-center py-5" *ngIf="loadFailed">
+            <div class="alert alert-danger" role="alert">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {{ errorMessage }}
+            </div>
+            <button class="btn btn-outline-secondary" type="button" (click)="cancelEdit()">
+              <i class="bi bi-arrow-left me-2"></i>Back to explore
+            </button>
+          </div>
+
+          <div class="card-body" *ngIf="!loadFailed">
             <form (ngSubmit)="savePost()" #editForm="ngForm" novalidate>
               <div *ngIf="errorMessage" class="alert alert-danger" role="alert">
                 <i class="bi bi-exclamation-triangle me-2"></i>
@@ -69,6 +80,7 @@
               </div>
             </form>
           </div>
+          </ng-container>
 
           <ng-template #loadingTpl>
             <div class="card-body text-center py-5">
