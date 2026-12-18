@@ -344,3 +344,5 @@ Built with care for writers who want reach.
 ## Tester Army verification
 
 [The isolated publishing suite](docs/TESTER_ARMY.md) verifies twelve actual Angular/Flask journeys, including local rich text publishing, editing/deletion, responses, bookmarks, following, authentication/recovery and responsive light/dark rendering.
+
+[Repository guide](REPOSITORY_GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md)
