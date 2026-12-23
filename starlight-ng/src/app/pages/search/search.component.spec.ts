@@ -61,6 +61,44 @@ describe('SearchComponent', () => {
     expect(component.hasSearched).toBe(false);
   });
 
+  it('does not search or show an error for whitespace-only URL filters', () => {
+    reply = () => throwError(() => ({ status: 400 }));
+    params.next({ q: '  ', label: ' \t ' });
+    fixture.detectChanges();
+    expect(calls).toEqual([]);
+    expect(component.query).toBe('');
+    expect(component.labelFilter).toBe('');
+    expect(component.hasSearched).toBe(false);
+    expect(text()).not.toContain("That search couldn't be run");
+  });
+
+  it('normalizes nonempty URL filters before searching and displaying them', () => {
+    reply = () => of(found('Moon'));
+    params.next({ q: '  space ', label: ' News  ' });
+    fixture.detectChanges();
+    expect(calls).toEqual([['space', 'News']]);
+    expect(component.query).toBe('space');
+    expect(component.labelFilter).toBe('News');
+    expect(text()).toContain('for "space"');
+  });
+
+  it('dismisses a previous failed search when URL filters become blank', () => {
+    reply = () => throwError(() => ({ status: 503 }));
+    params.next({ q: 'moon' });
+    fixture.detectChanges();
+    expect(component.canRetry).toBe(true);
+
+    params.next({ q: '  ', label: '  ' });
+    fixture.detectChanges();
+    component.retrySearch();
+    expect(calls).toEqual([['moon', '']]);
+    expect(component.hasSearched).toBe(false);
+    expect(component.searchFailed).toBe(false);
+    expect(component.searchErrorMessage).toBe('');
+    expect(component.canRetry).toBe(false);
+    expect(text()).not.toContain("couldn't reach the server");
+  });
+
   it('runs the search from the URL and shows the count', () => {
     reply = () => of(found('Moon', 'Mars'));
     params.next({ q: ' space ', label: 'News' });

@@ -48,8 +48,8 @@ export class SearchComponent implements OnInit, OnDestroy {
       this.retry$.pipe(map(() => this.lastParams))
     ).pipe(
       switchMap(params => {
-        this.query = params['q'] || '';
-        this.labelFilter = params['label'] || '';
+        this.query = typeof params['q'] === 'string' ? params['q'].trim() : '';
+        this.labelFilter = typeof params['label'] === 'string' ? params['label'].trim() : '';
         if (this.query || this.labelFilter) {
           return this.runSearch();
         }
@@ -58,6 +58,8 @@ export class SearchComponent implements OnInit, OnDestroy {
         this.resultCount = 0;
         this.hasSearched = false;
         this.searchFailed = false;
+        this.searchErrorMessage = '';
+        this.canRetry = false;
         this.isLoading = false;
         this.changeDetector.markForCheck();
         return EMPTY;
