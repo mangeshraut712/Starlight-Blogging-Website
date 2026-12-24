@@ -68,7 +68,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
           switchMap(post => {
             this.showPost(post);
             return post.id
-              ? this.postService.getPostComments(post.id).pipe(catchError(() => of([] as Comment[])))
+              ? this.postService.getPostComments(post.id).pipe(catchError(() => EMPTY))
               : of([] as Comment[]);
           }),
           catchError(() => {
@@ -95,6 +95,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   };
 
   private resetStory(): void {
+    this.metaService.resetMeta();
     this.isLoading = true;
     this.errorMessage = '';
     this.post = new Post();

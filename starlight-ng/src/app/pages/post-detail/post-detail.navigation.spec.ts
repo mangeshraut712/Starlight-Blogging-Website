@@ -110,6 +110,16 @@ describe('PostDetailComponent navigation between stories', () => {
     expect(component.comments).toEqual([]);
   });
 
+  it('preserves a new comment when the initial comment request fails late', () => {
+    const pending = new Subject<Comment[]>();
+    comments[2] = () => pending;
+    params.next({ slug: 'b' });
+    const added = comment(21, 'New reply');
+    component.comments = [added];
+    pending.error(new Error('down'));
+    expect(component.comments).toEqual([added]);
+  });
+
   it('still shows the story when its comments fail to load', () => {
     comments[2] = () => throwError(() => new Error('down'));
     params.next({ slug: 'b' });

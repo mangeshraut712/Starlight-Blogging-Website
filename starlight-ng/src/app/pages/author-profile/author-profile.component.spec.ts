@@ -73,6 +73,14 @@ describe('AuthorProfileComponent', () => {
     expect(text()).not.toContain('Loading author');
   });
 
+  it('distinguishes a temporary author lookup failure from a missing author', () => {
+    authors['ada'].error({ status: 500 });
+    fixture.detectChanges();
+    expect(text()).toContain('Could not load this author');
+    expect(text()).not.toContain('Author not found');
+    expect(text()).not.toContain('Loading author');
+  });
+
   it('clears the previous author when the route moves to another one', () => {
     authors['ada'].next(author(1, 'ada', 'Ada'));
     fixture.detectChanges();
