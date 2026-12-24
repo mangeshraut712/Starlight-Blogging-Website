@@ -61,19 +61,18 @@ describe('PostDetailComponent navigation between stories', () => {
 
   it('recalculates reading progress after rendering a new story at a preserved offset', () => {
     const doc = document.documentElement;
-    const keys = ['scrollTop', 'scrollHeight', 'clientHeight'] as const;
-    const previous = Object.getOwnPropertyDescriptors(doc);
+    const layout = { scrollTop: 150, scrollHeight: 800, clientHeight: 200 };
+    const previous = new Map(Object.keys(layout).map(key => [key, Object.getOwnPropertyDescriptor(doc, key)]));
     try {
-      for (const key of keys) {
-        const values = { scrollTop: 150, scrollHeight: 800, clientHeight: 200 };
-        Object.defineProperty(doc, key, { configurable: true, value: values[key] });
+      for (const [key, value] of Object.entries(layout)) {
+        Object.defineProperty(doc, key, { configurable: true, value });
       }
       params.next({ slug: 'b' });
       fixture.detectChanges();
       expect(component.readingProgress).toBe(25);
     } finally {
-      for (const key of keys) {
-        if (previous[key]) Object.defineProperty(doc, key, previous[key]);
+      for (const [key, descriptor] of previous) {
+        if (descriptor) Object.defineProperty(doc, key, descriptor);
         else Reflect.deleteProperty(doc, key);
       }
     }
