@@ -342,7 +342,7 @@ def test_follow_user_workflow_and_guards(client):
     # Register user 2
     client.post('/api/logout')
     u2_reg = _register(client, email='user2@example.com', phrase=_GOOD, first='User', last='Two')
-    u2_id = u2_reg.get_json()['uid']
+    assert u2_reg.get_json()['uid'] != u1_id
 
     # User 2 follows User 1
     res = client.post(f'/api/users/{u1_id}/follow')
