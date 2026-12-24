@@ -5,7 +5,7 @@ import re
 import unicodedata
 
 
-_INVALID_XML_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_INVALID_XML_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff\ufffe\uffff]")
 
 
 def _strip_tags(html_content: str) -> str:
@@ -81,6 +81,11 @@ def reading_time_minutes(html_content: str, wpm: int = 200) -> int:
         return 1
     words = len(text.split())
     return max(1, (words + wpm - 1) // wpm)
+
+
+def rss_text(value: str) -> str:
+    """Escape ordinary RSS text after removing characters XML cannot represent."""
+    return html.escape(_INVALID_XML_CHARS.sub("", value or ""))
 
 
 def cdata_safe(value: str) -> str:

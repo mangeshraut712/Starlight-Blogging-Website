@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
+import { afterNextRender, ChangeDetectorRef, Injector, Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, EMPTY, of, switchMap } from 'rxjs';
@@ -42,6 +42,8 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   readingProgress = 0;
   safeContent = '';
   shareCopied = false;
+  private readonly injector = inject(Injector);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
   constructor(
@@ -120,6 +122,12 @@ export class PostDetailComponent implements OnInit, OnDestroy {
       author: post.author_name
     });
     this.isLoading = false;
+    // The router may preserve the offset without emitting another scroll event.
+    afterNextRender(() => {
+      if (this.post !== post) return;
+      this.onScroll();
+      this.changeDetector.markForCheck();
+    }, { injector: this.injector });
   }
 
   getReadingTime(): number {

@@ -59,6 +59,26 @@ describe('PostDetailComponent navigation between stories', () => {
     fixture.detectChanges();
   });
 
+  it('recalculates reading progress after rendering a new story at a preserved offset', () => {
+    const doc = document.documentElement;
+    const keys = ['scrollTop', 'scrollHeight', 'clientHeight'] as const;
+    const previous = Object.getOwnPropertyDescriptors(doc);
+    try {
+      for (const key of keys) {
+        const values = { scrollTop: 150, scrollHeight: 800, clientHeight: 200 };
+        Object.defineProperty(doc, key, { configurable: true, value: values[key] });
+      }
+      params.next({ slug: 'b' });
+      fixture.detectChanges();
+      expect(component.readingProgress).toBe(25);
+    } finally {
+      for (const key of keys) {
+        if (previous[key]) Object.defineProperty(doc, key, previous[key]);
+        else Reflect.deleteProperty(doc, key);
+      }
+    }
+  });
+
   it('shows the story and its comments', () => {
     expect(text()).toContain('Alpha story');
     expect(component.comments.map(c => c.id)).toEqual([10]);

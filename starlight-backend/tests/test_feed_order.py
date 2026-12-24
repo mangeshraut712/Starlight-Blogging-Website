@@ -65,3 +65,17 @@ def test_aware_rss_dates_convert_to_utc(offset, hour, expected):
     value = datetime.datetime(2026, 1, 2, hour, 4, 5,
                               tzinfo=datetime.timezone(datetime.timedelta(hours=offset)))
     assert format_rss_date(value) == expected
+
+
+def test_feed_text_strips_invalid_xml_and_preserves_literal_markup(client):
+    post_id = published_post(client)
+    with flask_app.app_context():
+        post = db.session.get(PostModel, post_id)
+        post.title = "A & B\x01 <sample>"
+        post.slug = "demo\x0c"
+        post.author_name = "Feed\x02 & Author"
+        db.session.commit()
+    item = ElementTree.fromstring(client.get('/api/feed/rss').data).find('./channel/item')
+    assert item.findtext('title') == "A & B <sample>"
+    assert item.findtext('link').endswith("/post/demo")
+    assert item.findtext('author') == "Feed & Author"

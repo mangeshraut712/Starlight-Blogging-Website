@@ -1,6 +1,5 @@
 # app.py
 import os
-import html
 import re
 import datetime
 import flask
@@ -29,7 +28,7 @@ from flask_migrate import Migrate
 from sqlalchemy import event, or_, func, desc, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
-from utils import make_unique_slug, make_excerpt, make_username, escape_like, cdata_safe, USERNAME_MAX_LENGTH, format_rss_date
+from utils import make_unique_slug, make_excerpt, make_username, escape_like, cdata_safe, rss_text, USERNAME_MAX_LENGTH, format_rss_date
 from schema_migrate import migrate_schema, backfill_data
 from sanitize import sanitize_html, strip_html
 
@@ -935,15 +934,15 @@ def rss_feed():
     posts = published_posts_query().order_by(desc(PostModel.created_at), desc(PostModel.id)).limit(20).all()
     items = []
     for post in posts:
-        title = html.escape(post.title or '')
-        link_slug = html.escape(post.slug or '')
-        author = html.escape(post.author_name or '')
+        title = rss_text(post.title or '')
+        link_slug = rss_text(post.slug or '')
+        author = rss_text(post.author_name or '')
         formatted_date = format_rss_date(post.created_at)
         pub_date = f'<pubDate>{formatted_date}</pubDate>' if formatted_date else ''
         excerpt = cdata_safe(post.excerpt or '')
         items.append(f"""    <item>
       <title>{title}</title>
-      <link>{html.escape(site_url)}/post/{link_slug}</link>
+      <link>{rss_text(site_url)}/post/{link_slug}</link>
       <description><![CDATA[{excerpt}]]></description>
       <author>{author}</author>
       {pub_date}
@@ -952,7 +951,7 @@ def rss_feed():
 <rss version="2.0">
   <channel>
     <title>StarLight Blog</title>
-    <link>{html.escape(site_url)}</link>
+    <link>{rss_text(site_url)}</link>
     <description>Stories from the StarLight community</description>
 {chr(10).join(items)}
   </channel>
