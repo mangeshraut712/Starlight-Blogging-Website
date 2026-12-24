@@ -50,8 +50,8 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
               catchError(() => of(null))
             );
           }),
-          catchError(() => {
-            this.notFound = true;
+          catchError(error => {
+            this.notFound = error?.status === 404;
             return of(null);
           })
         );
@@ -104,6 +104,7 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
     this.moreRequest = undefined;
     this.isLoading = true;
     this.notFound = false;
+    this.metaService.resetMeta();
     this.author = undefined;
     this.posts = [];
     this.isFollowing = false;

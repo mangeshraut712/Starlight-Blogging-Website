@@ -1,5 +1,6 @@
 """Posts that share a timestamp must keep one stable order so pages never repeat or skip a post."""
 import datetime
+import secrets
 
 import pytest
 
@@ -11,7 +12,7 @@ SAME_TIME = datetime.datetime(2026, 3, 1, 12, 0, 0)
 
 def author_with_tied_posts(client, count=4):
     response = client.post('/api/register', json={
-        'email': 'ties@example.test', 'password': 'phrase-one-ok',
+        'email': 'ties@example.test', 'password': secrets.token_hex(12),
         'first': 'Tie', 'last': 'Writer',
     })
     assert response.status_code == 200

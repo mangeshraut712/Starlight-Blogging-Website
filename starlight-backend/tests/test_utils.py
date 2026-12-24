@@ -1,3 +1,5 @@
+import pytest
+
 from utils import cdata_safe, escape_like, make_excerpt, reading_time_minutes
 
 
@@ -25,7 +27,6 @@ def test_reading_time_custom_wpm_and_validation():
     assert reading_time_minutes(words, wpm=25) == 4
     assert reading_time_minutes('', wpm=150) == 1
 
-    import pytest
     with pytest.raises(ValueError, match="wpm must be a positive integer"):
         reading_time_minutes(words, wpm=0)
     with pytest.raises(ValueError, match="wpm must be a positive integer"):
@@ -63,3 +64,15 @@ def test_make_excerpt_hard_truncates_unbroken_text():
     assert excerpt.endswith('...')
     assert len(excerpt) <= 23
     assert ' ' not in excerpt[:-3]
+
+
+@pytest.mark.parametrize("invalid", [True, 2.5, "200", None])
+def test_reading_time_rejects_non_integer_speeds(invalid):
+    with pytest.raises(ValueError, match="wpm must be a positive integer"):
+        reading_time_minutes("one two three", wpm=invalid)
+
+
+def test_inline_tags_preserve_words_and_block_boundaries():
+    source = '<p>re<em>mark</em>able</p><p>co<STRONG>de</STRONG><br>again</p>'
+    assert make_excerpt(source) == 'remarkable code again'
+    assert reading_time_minutes(source, wpm=3) == 1

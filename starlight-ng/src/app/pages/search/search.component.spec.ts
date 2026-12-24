@@ -196,7 +196,7 @@ describe('SearchComponent', () => {
     reply = () => throwError(() => ({ status: 400 }));
     params.next({ q: 'x'.repeat(10) });
     fixture.detectChanges();
-    expect(text()).toContain("That search couldn't be run");
+    expect(text()).toContain("That search couldn't be run. Check your search terms and filters.");
     expect(component.canRetry).toBe(false);
     component.retrySearch();
     expect(calls.length).toBe(1);

@@ -119,7 +119,7 @@ export class SearchComponent implements OnInit, OnDestroy {
         this.searchFailed = true;
         if (error?.status === 400) {
           // The API rejects the query itself (for example over 200 characters); retrying won't help.
-          this.searchErrorMessage = "That search couldn't be run. Try a shorter query.";
+          this.searchErrorMessage = "That search couldn't be run. Check your search terms and filters.";
           this.canRetry = false;
         } else if (error?.status === 429) {
           this.searchErrorMessage = 'Too many searches in a short time. Wait a moment, then try again.';

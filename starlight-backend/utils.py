@@ -5,18 +5,21 @@ import re
 import unicodedata
 
 
-_INVALID_XML_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+_INVALID_XML_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff\ufffe\uffff]")
 
 
 def _strip_tags(html_content: str) -> str:
     out = []
     in_tag = False
-    for ch in html_content or "":
+    for i, ch in enumerate(html_content or ""):
         if ch == "<":
             in_tag = True
-        elif ch == ">":
+            start = i + 1
+        elif ch == ">" and in_tag:
             in_tag = False
-            out.append(" ")
+            # Inline emphasis may begin or end within a word.
+            if not re.match(r"/?(?:a|b|code|em|i|span|strong|u)(?:\s|/|$)", html_content[start:i], re.I):
+                out.append(" ")
         elif not in_tag:
             out.append(ch)
     return "".join(out)
@@ -71,13 +74,18 @@ def escape_like(value: str) -> str:
 
 
 def reading_time_minutes(html_content: str, wpm: int = 200) -> int:
-    if wpm <= 0:
+    if isinstance(wpm, bool) or not isinstance(wpm, int) or wpm <= 0:
         raise ValueError(f"wpm must be a positive integer, got {wpm}")
     text = re.sub(r'\s+', ' ', html.unescape(_strip_tags(html_content or ''))).strip()
     if not text:
         return 1
     words = len(text.split())
     return max(1, (words + wpm - 1) // wpm)
+
+
+def rss_text(value: str) -> str:
+    """Escape ordinary RSS text after removing characters XML cannot represent."""
+    return html.escape(_INVALID_XML_CHARS.sub("", value or ""))
 
 
 def cdata_safe(value: str) -> str:

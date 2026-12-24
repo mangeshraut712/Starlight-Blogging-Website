@@ -28,7 +28,7 @@ describe('AuthorProfileComponent', () => {
   let fixture: ComponentFixture<AuthorProfileComponent>;
   let component: AuthorProfileComponent;
 
-  const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+  const text = () => (fixture.nativeElement as HTMLElement).textContent;
 
   beforeEach(async () => {
     params = new BehaviorSubject({ username: 'ada' });
@@ -70,6 +70,14 @@ describe('AuthorProfileComponent', () => {
     expect(component.isLoading).toBe(false);
     expect(text()).toContain('Author not found');
     expect(text()).toContain('@ghost');
+    expect(text()).not.toContain('Loading author');
+  });
+
+  it('distinguishes a temporary author lookup failure from a missing author', () => {
+    authors['ada'].error({ status: 500 });
+    fixture.detectChanges();
+    expect(text()).toContain('Could not load this author');
+    expect(text()).not.toContain('Author not found');
     expect(text()).not.toContain('Loading author');
   });
 
@@ -116,7 +124,7 @@ describe('AuthorProfileComponent', () => {
     }
     const button = () =>
       Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find(b =>
-        /Load more|Try again/.test(b.textContent ?? '')
+        /Load more|Try again/.test(b.textContent)
       );
 
     it('loads the next page on request and hides the button on the last page', () => {

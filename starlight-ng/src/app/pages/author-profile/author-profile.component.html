@@ -45,7 +45,11 @@
 </div>
 
 <ng-template #loading>
-  <div class="loading-state" role="status" aria-live="polite" *ngIf="isLoading || !notFound; else missing"><div class="spinner-ring"></div><p class="visually-hidden">Loading author</p></div>
+  <div class="loading-state" role="status" aria-live="polite" *ngIf="isLoading; else loadError"><div class="spinner-ring"></div><p class="visually-hidden">Loading author</p></div>
+</ng-template>
+
+<ng-template #loadError>
+  <p *ngIf="!notFound; else missing" role="alert">Could not load this author. Please try again later.</p>
 </ng-template>
 
 <ng-template #missing>

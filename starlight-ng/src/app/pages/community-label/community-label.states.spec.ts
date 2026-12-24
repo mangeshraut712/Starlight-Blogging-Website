@@ -11,18 +11,18 @@ const posts = (...ids: number[]) => ids.map(id => ({ id, title: 'Post ' + id }) 
 
 describe('CommunityLabelComponent loading states', () => {
   let params: BehaviorSubject<{ label: string }>;
-  let byLabel: Record<string, () => Observable<Post[]>>;
+  let byLabel: Map<string, () => Observable<Post[]>>;
   let calls: string[];
   let fixture: ComponentFixture<CommunityLabelComponent>;
   let component: CommunityLabelComponent;
 
-  const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+  const text = () => (fixture.nativeElement as HTMLElement).textContent;
   const retryButton = () => (fixture.nativeElement as HTMLElement).querySelector('button');
 
   beforeEach(async () => {
     params = new BehaviorSubject({ label: 'News' });
     calls = [];
-    byLabel = { News: () => of(posts(1, 2)), Art: () => of([]) };
+    byLabel = new Map<string, () => Observable<Post[]>>([['News', () => of(posts(1, 2))], ['Art', () => of([])]]);
 
     await TestBed.configureTestingModule({
       declarations: [CommunityLabelComponent],
@@ -34,7 +34,7 @@ describe('CommunityLabelComponent loading states', () => {
           useValue: {
             getPostsByLabel: (label: string) => {
               calls.push(label);
-              return byLabel[label] ? byLabel[label]() : throwError(() => ({ status: 503 }));
+              return byLabel.get(label)?.() ?? throwError(() => ({ status: 503 }));
             },
           },
         },
@@ -67,7 +67,7 @@ describe('CommunityLabelComponent loading states', () => {
     expect(text()).toContain("We couldn't load the posts in this community.");
     expect(text()).not.toContain('No posts in this community yet');
 
-    byLabel['Travel'] = () => of(posts(7));
+    byLabel.set('Travel', () => of(posts(7)));
     retryButton()?.click();
     fixture.detectChanges();
     expect(calls).toEqual(['News', 'Travel', 'Travel']);
@@ -77,7 +77,7 @@ describe('CommunityLabelComponent loading states', () => {
 
   it('never shows a previous community’s posts or a late reply for it', () => {
     const slow = new Subject<Post[]>();
-    byLabel['Slow'] = () => slow;
+    byLabel.set('Slow', () => slow);
     params.next({ label: 'Slow' });
     fixture.detectChanges();
     expect(component.posts).toEqual([]);
