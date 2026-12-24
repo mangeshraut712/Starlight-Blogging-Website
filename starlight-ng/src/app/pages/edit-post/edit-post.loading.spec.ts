@@ -26,24 +26,24 @@ class EditorStub implements ControlValueAccessor {
 }
 
 const MY_ID = 7;
-const mine = (id: number) => ({ id, title: 'My story ' + id, content: '<p>Body ' + id + '</p>', author_id: MY_ID, label: 'News' }) as Post;
+const mine = (id: number) => ({ id, title: 'My story ' + id, content: 'Body ' + id, author_id: MY_ID, label: 'News' }) as Post;
 const theirs = (id: number) => ({ ...mine(id), author_id: 99 }) as Post;
 
 describe('EditPostComponent loading', () => {
   let params: BehaviorSubject<{ id: string }>;
-  let byId: Record<number, () => Observable<Post>>;
+  let byId: Map<number, () => Observable<Post>>;
   let getCalls: number[];
   let updateCalls: number[];
   let uid: string | null;
   let fixture: ComponentFixture<EditPostComponent>;
   let component: EditPostComponent;
 
-  const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+  const text = () => (fixture.nativeElement as HTMLElement).textContent;
   const form = () => (fixture.nativeElement as HTMLElement).querySelector('form');
 
   beforeEach(async () => {
     params = new BehaviorSubject({ id: '1' });
-    byId = { 1: () => of(mine(1)), 2: () => of(mine(2)), 3: () => of(theirs(3)) };
+    byId = new Map<number, () => Observable<Post>>([[1, () => of(mine(1))], [2, () => of(mine(2))], [3, () => of(theirs(3))]]);
     getCalls = [];
     updateCalls = [];
     uid = String(MY_ID);
@@ -61,7 +61,7 @@ describe('EditPostComponent loading', () => {
           useValue: {
             getPost: (id: number) => {
               getCalls.push(id);
-              return byId[id] ? byId[id]() : throwError(() => ({ status: 404 }));
+              return byId.get(id)?.() ?? throwError(() => ({ status: 404 }));
             },
             updatePost: (id: number) => {
               updateCalls.push(id);
@@ -91,7 +91,7 @@ describe('EditPostComponent loading', () => {
     expect(text()).toContain('Post not found');
     expect(text()).toContain('Back to explore');
 
-    component.post = { title: 'Typed anyway', content: '<p>text</p>' } as Post;
+    component.post = { title: 'Typed anyway', content: 'text' } as Post;
     component.savePost();
     expect(updateCalls).toEqual([]);
   });
@@ -125,7 +125,7 @@ describe('EditPostComponent loading', () => {
 
   it('drops a late reply for the post we already left', () => {
     const slow = new Subject<Post>();
-    byId[5] = () => slow;
+    byId.set(5, () => slow);
     params.next({ id: '5' });
     params.next({ id: '2' });
     slow.next(mine(5));

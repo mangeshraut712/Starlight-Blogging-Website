@@ -28,7 +28,7 @@ describe('AuthorProfileComponent', () => {
   let fixture: ComponentFixture<AuthorProfileComponent>;
   let component: AuthorProfileComponent;
 
-  const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+  const text = () => (fixture.nativeElement as HTMLElement).textContent;
 
   beforeEach(async () => {
     params = new BehaviorSubject({ username: 'ada' });
@@ -124,7 +124,7 @@ describe('AuthorProfileComponent', () => {
     }
     const button = () =>
       Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find(b =>
-        /Load more|Try again/.test(b.textContent ?? '')
+        /Load more|Try again/.test(b.textContent)
       );
 
     it('loads the next page on request and hides the button on the last page', () => {

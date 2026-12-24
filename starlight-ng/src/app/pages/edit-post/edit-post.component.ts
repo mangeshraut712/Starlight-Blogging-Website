@@ -83,7 +83,7 @@ export class EditPostComponent implements OnInit {
         );
       }),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(data => this.showPost(data));
+    ).subscribe(data => { this.showPost(data); });
   }
 
   private startLoading(id: number): void {

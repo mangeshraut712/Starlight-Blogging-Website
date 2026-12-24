@@ -14,7 +14,7 @@ import { Post } from 'src/app/models/post';
 import { Comment } from 'src/app/models/comment';
 
 function story(id: number, title: string, extra: Partial<Post> = {}): Post {
-  return { id, slug: 's' + id, title, content: '<p>' + title + ' body</p>', label: 'News', ...extra } as Post;
+  return { id, slug: 's' + id, title, content: title + ' body', label: 'News', ...extra } as Post;
 }
 
 function comment(id: number, body: string): Comment {
@@ -23,20 +23,17 @@ function comment(id: number, body: string): Comment {
 
 describe('PostDetailComponent navigation between stories', () => {
   let params: BehaviorSubject<{ slug?: string }>;
-  let posts: Record<string, () => Observable<Post>>;
-  let comments: Record<number, () => Observable<Comment[]>>;
+  let posts: Map<string, () => Observable<Post>>;
+  let comments: Map<number, () => Observable<Comment[]>>;
   let fixture: ComponentFixture<PostDetailComponent>;
   let component: PostDetailComponent;
 
-  const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+  const text = () => (fixture.nativeElement as HTMLElement).textContent;
 
   beforeEach(async () => {
     params = new BehaviorSubject<{ slug?: string }>({ slug: 'a' });
-    posts = {
-      a: () => of(story(1, 'Alpha story', { is_liked: true, is_bookmarked: true })),
-      b: () => of(story(2, 'Beta story')),
-    };
-    comments = { 1: () => of([comment(10, 'Alpha comment')]), 2: () => of([]) };
+    posts = new Map<string, () => Observable<Post>>([['a', () => of(story(1, 'Alpha story', { is_liked: true, is_bookmarked: true }))], ['b', () => of(story(2, 'Beta story'))]]);
+    comments = new Map<number, () => Observable<Comment[]>>([[1, () => of([comment(10, 'Alpha comment')])], [2, () => of([])]]);
 
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, FormsModule],
@@ -47,8 +44,8 @@ describe('PostDetailComponent navigation between stories', () => {
         {
           provide: PostService,
           useValue: {
-            getPostBySlug: (slug: string) => (posts[slug] ? posts[slug]() : throwError(() => ({ status: 404 }))),
-            getPostComments: (id: number) => (comments[id] ? comments[id]() : of([])),
+            getPostBySlug: (slug: string) => (posts.get(slug)?.() ?? throwError(() => ({ status: 404 }))),
+            getPostComments: (id: number) => (comments.get(id)?.() ?? of([])),
           },
         },
         { provide: UserService, useValue: {} },
@@ -93,8 +90,8 @@ describe('PostDetailComponent navigation between stories', () => {
   it('ignores replies for a story the reader already left', () => {
     const slowPost = new Subject<Post>();
     const slowComments = new Subject<Comment[]>();
-    posts['a'] = () => slowPost;
-    comments[2] = () => slowComments;
+    posts.set('a', () => slowPost);
+    comments.set(2, () => slowComments);
 
     params.next({ slug: 'a' });
     params.next({ slug: 'b' });
@@ -112,7 +109,7 @@ describe('PostDetailComponent navigation between stories', () => {
 
   it('preserves a new comment when the initial comment request fails late', () => {
     const pending = new Subject<Comment[]>();
-    comments[2] = () => pending;
+    comments.set(2, () => pending);
     params.next({ slug: 'b' });
     const added = comment(21, 'New reply');
     component.comments = [added];
@@ -121,7 +118,7 @@ describe('PostDetailComponent navigation between stories', () => {
   });
 
   it('still shows the story when its comments fail to load', () => {
-    comments[2] = () => throwError(() => new Error('down'));
+    comments.set(2, () => throwError(() => new Error('down')));
     params.next({ slug: 'b' });
     fixture.detectChanges();
     expect(text()).toContain('Beta story');
