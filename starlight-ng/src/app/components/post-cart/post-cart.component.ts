@@ -36,6 +36,8 @@ export class PostCartComponent {
   comments: Comment[] = [];
   newComment: Comment;
   successMessage = '';
+  shareErrorMessage = '';
+  private shareAttempt = 0;
   editingCommentId: number | null = null;
   editingCommentText = '';
   commentsLoaded = false;
@@ -134,13 +136,26 @@ export class PostCartComponent {
     });
   }
 
-  sharePost(): void {
+  async sharePost(): Promise<void> {
     const slug = this.currentPost.slug || this.currentPost.id;
     if (!slug) return;
-    const url = absoluteAppUrl(`/post/${slug}`);
-    navigator.clipboard.writeText(url);
-    this.successMessage = 'Link copied!';
-    setTimeout(() => this.successMessage = '', 2000);
+    const attempt = ++this.shareAttempt;
+    this.successMessage = '';
+    this.shareErrorMessage = '';
+    try {
+      await navigator.clipboard.writeText(absoluteAppUrl(`/post/${slug}`));
+      if (attempt !== this.shareAttempt) return;
+      this.successMessage = 'Link copied!';
+    } catch {
+      if (attempt !== this.shareAttempt) return;
+      this.shareErrorMessage = 'Could not copy the link. Please try again.';
+    }
+    setTimeout(() => {
+      if (attempt === this.shareAttempt) {
+        this.successMessage = '';
+        this.shareErrorMessage = '';
+      }
+    }, 2000);
   }
 
   editComment(comment: Comment): void {
