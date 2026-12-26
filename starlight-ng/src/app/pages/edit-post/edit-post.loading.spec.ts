@@ -1,3 +1,5 @@
+import { HttpClient } from '@angular/common/http';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { Component, Input, forwardRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
@@ -52,7 +54,7 @@ describe('EditPostComponent loading', () => {
 
     await TestBed.configureTestingModule({
       declarations: [EditPostComponent, EditorStub],
-      imports: [FormsModule],
+      imports: [FormsModule, HttpClientTestingModule],
       providers: [
         { provide: ActivatedRoute, useValue: { params } },
         { provide: Router, useValue: { navigate: vi.fn() } },
@@ -164,31 +166,35 @@ describe('EditPostComponent loading', () => {
     expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/explore']);
   });
 
-  it('releases a pending save when the editor is destroyed', () => {
-    const pending = new Subject<Post>();
-    vi.spyOn(TestBed.inject(PostService), 'updatePost').mockReturnValue(pending);
+  it.each(['switch', 'leave'])('lets the submitted update finish after a route %s', action => {
+    const posts = new PostService(TestBed.inject(HttpClient));
+    vi.spyOn(TestBed.inject(PostService), 'updatePost').mockImplementation(posts.updatePost.bind(posts));
     component.savePost();
-    fixture.destroy();
-    pending.next(mine(1));
+    const http = TestBed.inject(HttpTestingController);
+    const put = http.expectOne(req => req.method === 'PUT' && req.url.endsWith('/api/update-post/1'));
+    if (action === 'switch') params.next({ id: '2' });
+    else fixture.destroy();
+    expect(put.cancelled).toBe(false);
+    put.flush(mine(1));
     expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
-    expect(pending.observed).toBe(false);
+    http.verify();
   });
 
   it('locks the submitted draft until failure and allows a retry', async () => {
     const pending = new Subject<Post>();
     const update = vi.spyOn(TestBed.inject(PostService), 'updatePost')
       .mockReturnValueOnce(pending).mockReturnValueOnce(of(mine(1)));
-    const title = fixture.debugElement.query(By.css('#edit-title')).nativeElement as HTMLInputElement;
+    const titleDisabled = () => fixture.debugElement.query(By.css('#edit-title')).nativeElement.matches(':disabled');
     const editor = fixture.debugElement.query(By.directive(EditorStub)).componentInstance as EditorStub;
     component.savePost();
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(title.disabled).toBe(true);
+    expect(titleDisabled()).toBe(true);
     expect(editor.disabled).toBe(true);
     pending.error({ status: 500 });
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(title.disabled).toBe(false);
+    expect(titleDisabled()).toBe(false);
     expect(editor.disabled).toBe(false);
     expect(text()).toContain('Failed to update post');
     component.savePost();

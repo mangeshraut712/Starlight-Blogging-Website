@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { EMPTY, Subject, catchError, switchMap, takeUntil } from 'rxjs';
+import { EMPTY, catchError, switchMap } from 'rxjs';
 import { Post } from 'src/app/models/post';
 import { AuthService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
@@ -36,7 +36,7 @@ export class EditPostComponent implements OnInit {
   isSaving = false;
   /** The post could not be opened for editing, so the form stays hidden. */
   loadFailed = false;
-  private readonly visitEnded = new Subject<void>();
+  private visit = 0;
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -89,7 +89,7 @@ export class EditPostComponent implements OnInit {
   }
 
   private startLoading(id: number): void {
-    this.visitEnded.next();
+    this.visit++;
     this.postId = id;
     this.post = new Post();
     this.errorMessage = '';
@@ -131,16 +131,17 @@ export class EditPostComponent implements OnInit {
       content: this.post.content?.trim() || ''
     };
 
-    this.postService.updatePost(this.postId, postData).pipe(
-      takeUntil(this.visitEnded),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe({
+    // Let the PUT finish, even if the author leaves and reopens the same post.
+    const visit = this.visit;
+    this.postService.updatePost(this.postId, postData).subscribe({
       next: () => {
+        if (this.destroyRef.destroyed || visit !== this.visit) return;
         this.isSaving = false;
         this.changeDetector.markForCheck();
         this.router.navigate(['/explore']);
       },
       error: (error) => {
+        if (this.destroyRef.destroyed || visit !== this.visit) return;
         this.isSaving = false;
         this.changeDetector.markForCheck();
         if (error.status === 403) {
