@@ -49,7 +49,9 @@ export class UpdateProfileComponent implements OnInit {
         this.user = { id, email, first, last, bio, username: username ?? '' };
         this.changeDetector.markForCheck();
       },
-      error: () => this.showLoadError()
+      error: () => {
+        this.showLoadError();
+      }
     });
   }
 
