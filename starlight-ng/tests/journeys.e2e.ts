@@ -53,6 +53,25 @@ test('registration publishes through the local rich text editor, edits and delet
  await screen.getByRole('button',{name:'Create Account',exact:true}).click();await expect(browser).toHaveURL('/explore');
  await app.open('/new-post');await screen.getByLabel('Post Title').fill('Locally published synthetic story');await screen.getByLabel('Community',{exact:true}).selectOption('Technology');
  await browser.frameLocator('iframe.tox-edit-area__iframe').locator('body').fill('A meaningful isolated story written through the real local rich text editor.');
+ let release!: () => void;
+ const pending = new Promise<void>(resolve => { release = resolve; });
+ const endpoint = '**/api/new-post';
+ await browser.route(endpoint, async route => {
+   await pending;
+   await route.fulfill({ status: 500, json: { error: 'Synthetic publish failure' } });
+ });
+ try {
+   await screen.getByRole('button', { name: 'Publish Post', exact: true }).click();
+   await expect(browser.locator('#input-title')).toBeDisabled();
+   await expect(browser.locator('#label-select')).toBeDisabled();
+   await expect(screen.getByRole('button', { name: 'Cancel', exact: true })).toBeDisabled();
+ } finally {
+   release();
+ }
+ await expect(screen.getByRole('alert')).toContainText('Failed to create post');
+ await browser.unroute(endpoint);
+ await expect(browser.locator('#input-title')).toHaveValue('Locally published synthetic story');
+ await expect(browser.frameLocator('iframe.tox-edit-area__iframe').locator('body')).toContainText('A meaningful isolated story');
  await screen.getByRole('button',{name:'Publish Post',exact:true}).click();
  await expect(screen.getByText('Locally published synthetic story',{exact:true})).toBeVisible();
  await app.open('/my-posts');await screen.getByRole('button',{name:'Edit post',exact:true}).click();

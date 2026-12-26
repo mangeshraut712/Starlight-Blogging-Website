@@ -25,6 +25,7 @@
                 <input 
                   id="input-title" 
                   type="text" 
+                  [disabled]="isLoading"
                   [(ngModel)]="newPost.title" 
                   name="title" 
                   class="form-control" 
@@ -51,6 +52,7 @@
                 </label>
                 <select 
                   id="label-select" 
+                  [disabled]="isLoading"
                   [(ngModel)]="newPost.label" 
                   name="label" 
                   class="form-select"
@@ -76,6 +78,7 @@
                 <div class="editor-container">
                   <editor 
                     outputFormat="html" 
+                    [disabled]="isLoading"
                     [(ngModel)]="newPost.content" 
                     name="content" 
                     [init]="editorConfig"
@@ -96,6 +99,7 @@
                 <button 
                   class="btn btn-outline-secondary btn-lg" 
                   type="button" 
+                  [disabled]="isLoading"
                   (click)="cancelNewPost($event)"
                 >
                   <i class="bi bi-x-circle me-2"></i>Cancel
