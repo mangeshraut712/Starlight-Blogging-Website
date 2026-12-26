@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Post } from 'src/app/models/post';
 import { User } from 'src/app/models/user';
@@ -114,13 +113,16 @@ export class NewPostComponent implements OnInit {
       label: this.newPost.label?.trim() || ''
     };
 
-    this.postService.addPost(postData).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    // Keep the submitted POST alive while limiting its UI effects to this editor.
+    this.postService.addPost(postData).subscribe({
       next: () => {
+        if (this.destroyRef.destroyed) return;
         this.isLoading = false;
         this.changeDetector.markForCheck();
         this.router.navigate(['/explore']);
       },
       error: (error) => {
+        if (this.destroyRef.destroyed) return;
         this.isLoading = false;
         this.changeDetector.markForCheck();
         

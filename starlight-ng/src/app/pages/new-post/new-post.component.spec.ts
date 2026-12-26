@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
 import { Subject } from 'rxjs';
 import { Post } from 'src/app/models/post';
@@ -75,10 +75,17 @@ describe('NewPostComponent', () => {
     expect(navigate).toHaveBeenCalledWith(['/explore']);
   });
 
-  it('does not redirect the next screen when a publish response arrives late', () => {
-    const { navigate, result } = publish();
+  it('lets the publish request finish after leaving without redirecting the next screen', () => {
+    const navigate = vi.mocked(TestBed.inject(Router).navigate);
+    navigate.mockClear();
+    component.newPost = { title: 'Test story', label: component.communityList[0], content: 'First draft' };
+    component.createNewPost();
+    const http = TestBed.inject(HttpTestingController);
+    const post = http.expectOne(req => req.method === 'POST' && req.url.endsWith('/api/new-post'));
     fixture.destroy();
-    result.next({ id: 42 });
+    expect(post.cancelled).toBe(false);
+    post.flush({ id: 42 });
     expect(navigate).not.toHaveBeenCalled();
+    http.verify();
   });
 });
