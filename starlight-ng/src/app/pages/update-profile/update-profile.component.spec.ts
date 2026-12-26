@@ -10,6 +10,12 @@ describe('UpdateProfileComponent', () => {
   let component: UpdateProfileComponent;
   let fixture: ComponentFixture<UpdateProfileComponent>;
 
+  function control<T extends HTMLElement>(selector: string): T {
+    const element = (fixture.nativeElement as HTMLElement).querySelector<T>(selector);
+    if (!element) throw new Error(`Missing profile control: ${selector}`);
+    return element;
+  }
+
   afterEach(() => { vi.restoreAllMocks(); });
 
   beforeEach(async () => {
@@ -27,9 +33,8 @@ describe('UpdateProfileComponent', () => {
   it('prevents saving until the current profile loads', () => {
     const http = TestBed.inject(HttpTestingController);
     const load = http.expectOne(req => req.url.endsWith('/api/current_user'));
-    const page = fixture.nativeElement as HTMLElement;
-    expect(page.querySelector('[role="status"]')).toBeTruthy();
-    expect(page.querySelector('form')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="status"]')).toBeTruthy();
+    expect((fixture.nativeElement as HTMLElement).querySelector('form')).toBeNull();
     component.updateProfile();
     http.expectNone(req => req.method === 'PUT');
     load.flush({ id: 7, bio: 'Existing bio' });
@@ -37,21 +42,20 @@ describe('UpdateProfileComponent', () => {
 
   it('keeps the editor unavailable after failure and restores it on retry', async () => {
     const http = TestBed.inject(HttpTestingController);
-    const page = fixture.nativeElement as HTMLElement;
     http.expectOne(req => req.url.endsWith('/api/current_user'))
       .flush({}, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain('Could not load');
-    expect(page.querySelector('form')).toBeNull();
-    page.querySelector('button')!.click();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent).toContain('Could not load');
+    expect((fixture.nativeElement as HTMLElement).querySelector('form')).toBeNull();
+    control<HTMLButtonElement>('button').click();
     fixture.detectChanges();
-    expect(page.querySelector('[role="status"]')).toBeTruthy();
+    expect((fixture.nativeElement as HTMLElement).querySelector('[role="status"]')).toBeTruthy();
     const retry = http.expectOne(req => req.url.endsWith('/api/current_user'));
     retry.flush({ id: 7, first: 'Ada', email: 'ada@example.org' });
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(page.querySelector<HTMLInputElement>('#inputEmail')?.value).toBe('ada@example.org');
-    expect(page.querySelector('form')).toBeTruthy();
+    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#inputEmail')?.value).toBe('ada@example.org');
+    expect((fixture.nativeElement as HTMLElement).querySelector('form')).toBeTruthy();
     http.verify();
   });
 
@@ -60,9 +64,8 @@ describe('UpdateProfileComponent', () => {
     http.expectOne(req => req.url.endsWith('/api/current_user')).flush({ first: 'Ada', last: 'Lovelace' });
     fixture.detectChanges();
     await fixture.whenStable();
-    const page = fixture.nativeElement as HTMLElement;
-    const first = page.querySelector<HTMLInputElement>('#first-name')!;
-    const submit = page.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const first = control<HTMLInputElement>('#first-name');
+    const submit = control<HTMLButtonElement>('button[type="submit"]');
     first.value = 'Augusta';
     first.dispatchEvent(new Event('input'));
     submit.click();
@@ -76,15 +79,15 @@ describe('UpdateProfileComponent', () => {
     fixture.detectChanges();
     expect(first.matches(':disabled')).toBe(false);
     expect(first.value).toBe('Augusta');
-    expect(page.textContent).toContain('Update failed');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Update failed');
     submit.click();
     fixture.detectChanges();
-    expect(page.textContent).not.toContain('Update failed');
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Update failed');
     const retry = http.expectOne(req => req.method === 'PUT');
     expect(retry.request.body.first).toBe('Augusta');
     retry.flush({ message: 'Updated' });
     fixture.detectChanges();
-    expect(page.textContent).toContain('Updated');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Updated');
     expect(submit.matches(':disabled')).toBe(false);
     http.verify();
   });
@@ -94,21 +97,20 @@ describe('UpdateProfileComponent', () => {
     http.expectOne(req => req.url.endsWith('/api/current_user')).flush({ first: 'Ada', last: 'Lovelace' });
     fixture.detectChanges();
     await fixture.whenStable();
-    const page = fixture.nativeElement as HTMLElement;
-    const inputs = Array.from(page.querySelectorAll<HTMLInputElement>('input[type="password"]'));
+    const inputs = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('input[type="password"]'));
     expect(inputs.length).toBe(2);
     inputs.forEach((input, index) => {
       input.value = 'example-' + index;
       input.dispatchEvent(new Event('input'));
     });
-    const submit = page.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const submit = control<HTMLButtonElement>('button[type="submit"]');
     submit.click();
     const save = http.expectOne(req => req.method === 'PUT');
     expect(save.request.body).toMatchObject({ old_password: 'example-0', password: 'example-1' });
     save.flush({ message: 'Updated' });
     fixture.detectChanges();
     await fixture.whenStable();
-    const first = page.querySelector<HTMLInputElement>('#first-name')!;
+    const first = control<HTMLInputElement>('#first-name');
     first.value = 'Augusta';
     first.dispatchEvent(new Event('input'));
     submit.click();
@@ -129,7 +131,7 @@ describe('UpdateProfileComponent', () => {
     component.updateProfile();
     const save = http.expectOne(req => req.method === 'PUT');
     fixture.detectChanges();
-    fixture.nativeElement.querySelector('form button[type="button"]').click();
+    control<HTMLButtonElement>('form button[type="button"]').click();
     expect(navigate).toHaveBeenCalledWith(['/explore']);
     save.flush({ message: 'Updated' });
     expect(navigate).toHaveBeenCalledTimes(1);
@@ -145,11 +147,10 @@ describe('UpdateProfileComponent', () => {
 
     fixture.detectChanges();
     await fixture.whenStable();
-    const page = fixture.nativeElement as HTMLElement;
-    const first = page.querySelector<HTMLInputElement>('#first-name')!;
+    const first = control<HTMLInputElement>('#first-name');
     first.value = 'Augusta';
     first.dispatchEvent(new Event('input'));
-    page.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    control<HTMLButtonElement>('button[type="submit"]').click();
 
     const put = http.expectOne((req) => req.method === 'PUT' && req.url.endsWith('/api/update-profile'));
     expect(put.request.body.first).toBe('Augusta');
