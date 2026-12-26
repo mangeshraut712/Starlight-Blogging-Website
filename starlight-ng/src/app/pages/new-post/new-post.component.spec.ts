@@ -3,7 +3,11 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { EditorModule } from '@tinymce/tinymce-angular';
+import { By } from '@angular/platform-browser';
+import { Subject } from 'rxjs';
+import { Post } from 'src/app/models/post';
+import { PostService } from 'src/app/services/post.service';
+import { EditorComponent, EditorModule } from '@tinymce/tinymce-angular';
 
 import { NewPostComponent } from './new-post.component';
 
@@ -29,5 +33,52 @@ describe('NewPostComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
     expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  function publish() {
+    const result = new Subject<Post>();
+    const add = vi.spyOn(TestBed.inject(PostService), 'addPost').mockReturnValue(result);
+    const navigate = vi.mocked(TestBed.inject(Router).navigate);
+    navigate.mockClear();
+    component.newPost = { title: 'Test story', label: component.communityList[0], content: 'First draft' };
+    component.createNewPost();
+    return { add, navigate, result };
+  }
+
+  it('keeps the submitted draft intact until a failed request can be retried', async () => {
+    const { add, navigate, result } = publish();
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    const editor = fixture.debugElement.query(By.directive(EditorComponent)).componentInstance;
+    const controls = () => Array.from(form.querySelectorAll('input, select, button'))
+      .map(control => control.matches(':disabled'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(controls()).toEqual([true, true, true, true]);
+    expect(editor.disabled).toBe(true);
+    component.createNewPost();
+    component.cancelNewPost(new Event('click'));
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(navigate).not.toHaveBeenCalled();
+
+    result.error({ status: 500 });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(form.querySelector('[role="alert"]')?.textContent).toContain('Failed to create post');
+    expect(controls()).toEqual([false, false, false, false]);
+    expect(editor.disabled).toBe(false);
+    expect(component.newPost.content).toBe('First draft');
+    const retry = new Subject<Post>();
+    add.mockReturnValue(retry);
+    component.createNewPost();
+    expect(add).toHaveBeenCalledTimes(2);
+    retry.next({ id: 42 });
+    expect(navigate).toHaveBeenCalledWith(['/explore']);
+  });
+
+  it('does not redirect the next screen when a publish response arrives late', () => {
+    const { navigate, result } = publish();
+    fixture.destroy();
+    result.next({ id: 42 });
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

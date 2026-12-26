@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Post } from 'src/app/models/post';
 import { User } from 'src/app/models/user';
@@ -33,6 +34,8 @@ export class NewPostComponent implements OnInit {
   newPost: Post = new Post();
   errorMessage: string = '';
   isLoading: boolean = false;
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetector = inject(ChangeDetectorRef);
 
   // TinyMCE Editor Configuration
   editorConfig = {
@@ -89,6 +92,7 @@ export class NewPostComponent implements OnInit {
 
   cancelNewPost(event: Event): void {
     event.preventDefault();
+    if (this.isLoading) return;
     this.router.navigate(['/explore']);
   }
 
@@ -110,17 +114,15 @@ export class NewPostComponent implements OnInit {
       label: this.newPost.label?.trim() || ''
     };
 
-    console.log('Creating post with data:', postData);
-
-    this.postService.addPost(postData).subscribe({
-      next: (response) => {
+    this.postService.addPost(postData).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
         this.isLoading = false;
-        console.log('Post created successfully:', response);
+        this.changeDetector.markForCheck();
         this.router.navigate(['/explore']);
       },
       error: (error) => {
         this.isLoading = false;
-        console.error('Create post failed:', error);
+        this.changeDetector.markForCheck();
         
         if (error.status === 401) {
           this.errorMessage = 'You must be logged in to create posts.';

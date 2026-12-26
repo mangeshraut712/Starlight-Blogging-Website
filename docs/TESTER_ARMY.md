@@ -26,7 +26,7 @@ The Python setup script installs the existing pinned backend dependencies, exclu
 | Community and article | Science category links to the real article; HTML body renders; anonymous comment sign-in prompt |
 | Session/comment/bookmark | Real login cookie, submitted response and saved story survive navigation/reload |
 | Guard and failed login | Protected publishing redirects to login; bad credentials produce visible error |
-| Writing lifecycle | Registration, local TinyMCE typing, publish, My Stories, edit title/body, reload persisted article, confirm deletion and prove search absence |
+| Writing lifecycle | Registration, local TinyMCE typing, held request and simulated failure, retry with preserved draft, My Stories, edit title/body, reload persisted article, confirm deletion and prove search absence |
 | Author following | Follow/unfollow state survives reload; author route lists published story |
 | Responsive navigation | 375px and 1440px, light/dark themes, no horizontal overflow, rendered feed evidence and actual menu navigation |
 | Response lifecycle | Card response create/edit/delete, native confirmation, reload and article absence |
