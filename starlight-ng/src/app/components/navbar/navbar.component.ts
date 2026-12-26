@@ -50,6 +50,12 @@ export class NavbarComponent {
     this.mobileMenuOpen = false;
   }
 
+  finishAccountAction(target: HTMLElement): void {
+    // Bootstrap hides the selected item, and signing out removes the account toggle.
+    this.closeMobileMenu();
+    target.focus({ preventScroll: true });
+  }
+
   dismissMobileMenu(event: Event, toggle: HTMLButtonElement): void {
     if (!this.mobileMenuOpen) return;
     event.preventDefault();

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 
@@ -112,6 +113,31 @@ describe('NavbarComponent', () => {
       expect(toggle.getAttribute('aria-expanded')).toBe('false');
       expect(document.activeElement).toBe(target);
     }
+  });
+
+  it('clears the panel before account actions and focuses controls that stay visible', () => {
+    vi.spyOn(TestBed.inject(AuthService), 'isLoggedIn').mockReturnValue(true);
+    fixture.destroy();
+    fixture = TestBed.createComponent(NavbarComponent);
+    fixture.detectChanges();
+    const navbar: HTMLElement = fixture.nativeElement;
+    const toggle = requiredControl(navbar, '.mobile-toggle');
+    const account = requiredControl(navbar, '#userMenu');
+    const logout = vi.spyOn(fixture.componentInstance, 'logout').mockImplementation(() => undefined);
+    toggle.click();
+    fixture.detectChanges();
+    account.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(account);
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const profile = requiredControl(navbar, 'a.dropdown-item');
+    profile.focus();
+    profile.click();
+    expect(document.activeElement).toBe(account);
+    requiredControl(navbar, '.logout-item').click();
+    expect(logout).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(requiredControl(navbar, '.brand-link'));
   });
 
   it('releases the mobile panel on browser Back', () => {
