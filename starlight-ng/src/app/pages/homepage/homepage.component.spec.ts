@@ -25,6 +25,56 @@ describe('HomepageComponent', () => {
     for (const story of component.stories) localStorage.removeItem(`${savedKey}.${story.id}`);
   });
 
+  it('renders the selected book before the dialog takes focus', () => {
+    const reader: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+    let titleAtOpen = '';
+    reader.showModal = () => { titleAtOpen = reader.querySelector('h2')?.textContent ?? ''; };
+    fixture.nativeElement.querySelectorAll('.book')[1].click();
+    expect(titleAtOpen).toBe(component.stories[1].title);
+  });
+
+  for (const moved of [false, true]) {
+    it(moved ? 'preserves focus moved before close' : 'returns to Saved when the opener disappears', () => {
+      component.toggleSave(component.stories[1]);
+      component.savedOnly = true;
+      fixture.detectChanges();
+      const reader: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+      const book: HTMLButtonElement = fixture.nativeElement.querySelector('.book');
+      const saved = fixture.nativeElement.querySelector('.filters button:last-child');
+      reader.showModal = () => { reader.open = true; };
+      book.focus();
+      book.click();
+      const save = reader.querySelectorAll('button')[2];
+      save.focus();
+      save.click();
+      fixture.detectChanges();
+      expect(book.isConnected).toBe(false);
+      reader.open = false;
+      const browse: HTMLButtonElement = fixture.nativeElement.querySelector('.empty button');
+      if (moved) browse.focus();
+      reader.dispatchEvent(new Event('close'));
+      expect(document.activeElement).toBe(moved ? browse : saved);
+    });
+  }
+
+  it('focuses the updated title when advancing inside the reader', () => {
+    const reader: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+    reader.open = true;
+    reader.scrollTop = 200;
+    const title = reader.querySelector('h2');
+    const next = reader.querySelector<HTMLButtonElement>('article button');
+    if (!title || !next) throw new Error('Expected a reader title and next story button');
+    let announcedTitle = '';
+    title.addEventListener('focus', () => announcedTitle = title.textContent);
+    next.focus();
+    next.click();
+    fixture.detectChanges();
+
+    expect(document.activeElement).toBe(title);
+    expect(announcedTitle).toBe(component.stories[1].title);
+    expect(reader.scrollTop).toBe(0);
+  });
+
   it('wraps in both directions and filters the local collection after a reload', () => {
     component.changeStory(-1);
     expect(component.story.id).toBe('letter');

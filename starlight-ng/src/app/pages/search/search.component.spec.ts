@@ -138,6 +138,21 @@ describe('SearchComponent', () => {
     expect(count()).not.toContain('in News');
   });
 
+  it('keeps community-only results free of unsubmitted search terms', () => {
+    reply = () => of(found('Community story'));
+    params.next({ label: 'News' });
+    component.query = 'draft';
+    component.labelFilter = 'Other';
+    fixture.detectChanges();
+
+    const caption = fixture.nativeElement.querySelector('.results-count').textContent;
+    expect(caption).toContain('in News');
+    expect(caption).not.toContain('draft');
+    expect(caption).not.toContain('Other');
+    expect(calls).toEqual([['', 'News']]);
+    expect(component.resultCount).toBe(1);
+  });
+
   it('removes the old search term from page metadata when the URL is cleared', () => {
     const setPageMeta = vi.spyOn(TestBed.inject(MetaService), 'setPageMeta');
     params.next({ q: 'moon' });

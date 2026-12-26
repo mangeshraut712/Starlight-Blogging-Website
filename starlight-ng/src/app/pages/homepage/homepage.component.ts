@@ -34,6 +34,7 @@ export class HomepageComponent implements OnInit {
   savedOnly = false;
   sessionOnly = false;
   largePrint = false;
+  private readerOpener: Element | null = null;
 
   constructor(
     private readonly changeDetector: ChangeDetectorRef,
@@ -75,10 +76,32 @@ export class HomepageComponent implements OnInit {
     this.featured = (this.featured + delta + this.stories.length) % this.stories.length;
   }
 
+  nextInReader(reader: HTMLDialogElement, title: HTMLElement): void {
+    this.changeStory(1);
+    // Render the new title before assistive technology receives focus.
+    this.changeDetector.detectChanges();
+    reader.scrollTop = 0;
+    title.focus({ preventScroll: true });
+  }
+
   read(item: Story, reader: HTMLDialogElement): void {
     this.featured = this.stories.indexOf(item);
+    this.readerOpener = reader.ownerDocument.activeElement;
+    // showModal moves focus immediately and exposes the dialog's accessible name.
+    this.changeDetector.detectChanges();
     reader.showModal();
     reader.scrollTop = 0;
+  }
+
+  onReaderClose(reader: HTMLDialogElement, savedFilter: HTMLButtonElement): void {
+    if (reader.open) return;
+    const opener = this.readerOpener;
+    this.readerOpener = null;
+    const doc = reader.ownerDocument;
+    // Native focus restoration cannot return to a book removed from Saved.
+    if (opener && !opener.isConnected && (doc.activeElement === doc.body || reader.contains(doc.activeElement))) {
+      savedFilter.focus();
+    }
   }
 
   @HostListener('window:storage', ['$event'])
