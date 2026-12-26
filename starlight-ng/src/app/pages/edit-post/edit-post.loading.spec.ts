@@ -1,6 +1,7 @@
 import { Component, Input, forwardRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 
@@ -19,6 +20,7 @@ import { PostService } from 'src/app/services/post.service';
 })
 class EditorStub implements ControlValueAccessor {
   @Input() init: unknown;
+  @Input() disabled = false;
   @Input() outputFormat = '';
   writeValue(): void {}
   registerOnChange(): void {}
@@ -132,6 +134,65 @@ describe('EditPostComponent loading', () => {
     fixture.detectChanges();
     expect(component.postId).toBe(2);
     expect(component.post.title).toBe('My story 2');
+  });
+
+  it('keeps the new edit open after an earlier save succeeds', () => {
+    const previous = new Subject<Post>();
+    vi.spyOn(TestBed.inject(PostService), 'updatePost').mockReturnValue(previous);
+    component.savePost();
+    params.next({ id: '2' });
+    previous.next(mine(1));
+    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+    expect(component.post.title).toBe('My story 2');
+  });
+
+  it('ignores an old save error after leaving and reopening the same post', () => {
+    const previous = new Subject<Post>();
+    const current = new Subject<Post>();
+    const update = vi.spyOn(TestBed.inject(PostService), 'updatePost')
+      .mockReturnValueOnce(previous).mockReturnValue(current);
+    component.savePost();
+    params.next({ id: '2' });
+    params.next({ id: '1' });
+    component.savePost();
+    previous.error({ status: 403 });
+    expect(component.isSaving).toBe(true);
+    expect(component.errorMessage).toBe('');
+    component.savePost();
+    expect(update).toHaveBeenCalledTimes(2);
+    current.next(mine(1));
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/explore']);
+  });
+
+  it('releases a pending save when the editor is destroyed', () => {
+    const pending = new Subject<Post>();
+    vi.spyOn(TestBed.inject(PostService), 'updatePost').mockReturnValue(pending);
+    component.savePost();
+    fixture.destroy();
+    pending.next(mine(1));
+    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+    expect(pending.observed).toBe(false);
+  });
+
+  it('locks the submitted draft until failure and allows a retry', async () => {
+    const pending = new Subject<Post>();
+    const update = vi.spyOn(TestBed.inject(PostService), 'updatePost')
+      .mockReturnValueOnce(pending).mockReturnValueOnce(of(mine(1)));
+    const title = fixture.debugElement.query(By.css('#edit-title')).nativeElement as HTMLInputElement;
+    const editor = fixture.debugElement.query(By.directive(EditorStub)).componentInstance as EditorStub;
+    component.savePost();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(title.disabled).toBe(true);
+    expect(editor.disabled).toBe(true);
+    pending.error({ status: 500 });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(title.disabled).toBe(false);
+    expect(editor.disabled).toBe(false);
+    expect(text()).toContain('Failed to update post');
+    component.savePost();
+    expect(update).toHaveBeenCalledTimes(2);
   });
 
   it('saves to the post that is open', () => {

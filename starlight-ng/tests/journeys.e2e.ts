@@ -131,3 +131,31 @@ test('reduced motion preserves readable cards at mobile and desktop widths',asyn
   }
  }finally{await motionBrowser.close();}
 });
+
+test('a failed edit keeps the submitted title and body available for retry', async ({ app, browser, screen }) => {
+  await localOnly(browser);
+  await login(app, screen, browser);
+  await app.open('/edit-post/1');
+  const title = browser.locator('#edit-title');
+  const body = browser.frameLocator('iframe.tox-edit-area__iframe').locator('body');
+  await title.fill('Synthetic revision for retry');
+  await body.fill('Preserve this paragraph while a save is pending.');
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await browser.route('**/api/update-post/1', async route => {
+    await pending;
+    await route.fulfill({ status: 500, json: { error: 'Synthetic update failure' } });
+  });
+  try {
+    await screen.getByRole('button', { name: 'Save Changes', exact: true }).click();
+    await expect(title).toBeDisabled();
+    await expect(body).toHaveAttribute('contenteditable', 'false');
+  } finally {
+    release();
+  }
+  await expect(screen.getByRole('alert')).toContainText('Failed to update post');
+  await expect(title).toHaveValue('Synthetic revision for retry');
+  await expect(body).toContainText('Preserve this paragraph');
+  await title.fill('Second synthetic revision');
+  await body.fill('Revised after failure.');
+});
