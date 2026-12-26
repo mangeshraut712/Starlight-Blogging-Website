@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EMPTY, catchError, switchMap } from 'rxjs';
@@ -36,6 +36,8 @@ export class EditPostComponent implements OnInit {
   isSaving = false;
   /** The post could not be opened for editing, so the form stays hidden. */
   loadFailed = false;
+  private visit = 0;
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
   editorConfig = {
@@ -87,6 +89,7 @@ export class EditPostComponent implements OnInit {
   }
 
   private startLoading(id: number): void {
+    this.visit++;
     this.postId = id;
     this.post = new Post();
     this.errorMessage = '';
@@ -118,7 +121,7 @@ export class EditPostComponent implements OnInit {
   }
 
   savePost(): void {
-    if (this.isSaving || this.loadFailed || !this.validateForm()) return;
+    if (this.isLoading || this.isSaving || this.loadFailed || !this.validateForm()) return;
 
     this.isSaving = true;
     this.errorMessage = '';
@@ -128,13 +131,19 @@ export class EditPostComponent implements OnInit {
       content: this.post.content?.trim() || ''
     };
 
+    // Let the PUT finish, even if the author leaves and reopens the same post.
+    const visit = this.visit;
     this.postService.updatePost(this.postId, postData).subscribe({
       next: () => {
+        if (this.destroyRef.destroyed || visit !== this.visit) return;
         this.isSaving = false;
+        this.changeDetector.markForCheck();
         this.router.navigate(['/explore']);
       },
       error: (error) => {
+        if (this.destroyRef.destroyed || visit !== this.visit) return;
         this.isSaving = false;
+        this.changeDetector.markForCheck();
         if (error.status === 403) {
           this.errorMessage = 'You can only edit your own posts.';
         } else {
