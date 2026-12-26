@@ -6,6 +6,12 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { AuthService } from 'src/app/services/auth.service';
 import { NavbarComponent } from './navbar.component';
 
+function requiredControl(navbar: HTMLElement, selector: string): HTMLElement {
+  const control = navbar.querySelector<HTMLElement>(selector);
+  if (!control) throw new Error(`Missing navbar control: ${selector}`);
+  return control;
+}
+
 describe('NavbarComponent', () => {
   let component: NavbarComponent;
   let fixture: ComponentFixture<NavbarComponent>;
@@ -81,8 +87,8 @@ describe('NavbarComponent', () => {
 
   it('focuses a pointer-opened toggle and makes the closing panel immediately inert', () => {
     const navbar: HTMLElement = fixture.nativeElement;
-    const toggle = navbar.querySelector<HTMLButtonElement>('.mobile-toggle')!;
-    const panel = navbar.querySelector<HTMLElement>('#mobile-navigation')!;
+    const toggle = requiredControl(navbar, '.mobile-toggle');
+    const panel = requiredControl(navbar, '#mobile-navigation');
     toggle.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
     fixture.detectChanges();
     expect(document.activeElement).toBe(toggle);
@@ -94,10 +100,10 @@ describe('NavbarComponent', () => {
 
   it('keeps focus on the clicked header control when it closes the panel', () => {
     const navbar: HTMLElement = fixture.nativeElement;
-    const toggle = navbar.querySelector<HTMLButtonElement>('.mobile-toggle')!;
-    const link = navbar.querySelector<HTMLAnchorElement>('.mobile-nav a')!;
+    const toggle = requiredControl(navbar, '.mobile-toggle');
+    const link = requiredControl(navbar, '.mobile-nav a');
     for (const selector of ['.mobile-toggle', '.auth-link', '.brand-link']) {
-      const target = navbar.querySelector<HTMLElement>(selector)!;
+      const target = requiredControl(navbar, selector);
       toggle.click();
       fixture.detectChanges();
       link.focus();
@@ -110,10 +116,10 @@ describe('NavbarComponent', () => {
 
   it('releases the mobile panel on browser Back', () => {
     const navbar: HTMLElement = fixture.nativeElement;
-    const toggle = navbar.querySelector<HTMLButtonElement>('.mobile-toggle')!;
+    const toggle = requiredControl(navbar, '.mobile-toggle');
     toggle.click();
     fixture.detectChanges();
-    navbar.querySelector<HTMLAnchorElement>('.mobile-nav a')!.focus();
+    requiredControl(navbar, '.mobile-nav a').focus();
     window.dispatchEvent(new PopStateEvent('popstate'));
     fixture.detectChanges();
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -122,13 +128,13 @@ describe('NavbarComponent', () => {
 
   it('keeps the mobile panel on small resizes and releases it at desktop width', () => {
     const navbar: HTMLElement = fixture.nativeElement;
-    const toggle = navbar.querySelector<HTMLButtonElement>('.mobile-toggle')!;
+    const toggle = requiredControl(navbar, '.mobile-toggle');
     let mobile = true;
     vi.stubGlobal('matchMedia', () => ({ matches: mobile }));
     try {
       toggle.click();
       fixture.detectChanges();
-      navbar.querySelector<HTMLAnchorElement>('.mobile-nav a')!.focus();
+      requiredControl(navbar, '.mobile-nav a').focus();
       window.dispatchEvent(new Event('resize'));
       fixture.detectChanges();
       expect(toggle.getAttribute('aria-expanded')).toBe('true');
