@@ -47,10 +47,10 @@ describe('NewPostComponent', () => {
 
   it('keeps the submitted draft intact until a failed request can be retried', async () => {
     const { add, navigate, result } = publish();
-    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    const form = fixture.debugElement.query(By.css('form'));
     const editor = fixture.debugElement.query(By.directive(EditorComponent)).componentInstance;
-    const controls = () => Array.from(form.querySelectorAll('input, select, button'))
-      .map(control => control.matches(':disabled'));
+    const controls = () => form.queryAll(By.css('input, select, button'))
+      .map(control => control.nativeElement.matches(':disabled'));
     fixture.detectChanges();
     await fixture.whenStable();
     expect(controls()).toEqual([true, true, true, true]);
@@ -63,7 +63,7 @@ describe('NewPostComponent', () => {
     result.error({ status: 500 });
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(form.querySelector('[role="alert"]')?.textContent).toContain('Failed to create post');
+    expect(form.query(By.css('[role="alert"]')).nativeElement.textContent).toContain('Failed to create post');
     expect(controls()).toEqual([false, false, false, false]);
     expect(editor.disabled).toBe(false);
     expect(component.newPost.content).toBe('First draft');
