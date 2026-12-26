@@ -75,6 +75,14 @@ export class HomepageComponent implements OnInit {
     this.featured = (this.featured + delta + this.stories.length) % this.stories.length;
   }
 
+  nextInReader(reader: HTMLDialogElement, title: HTMLElement): void {
+    this.changeStory(1);
+    // Render the new title before assistive technology receives focus.
+    this.changeDetector.detectChanges();
+    reader.scrollTop = 0;
+    title.focus({ preventScroll: true });
+  }
+
   read(item: Story, reader: HTMLDialogElement): void {
     this.featured = this.stories.indexOf(item);
     reader.showModal();

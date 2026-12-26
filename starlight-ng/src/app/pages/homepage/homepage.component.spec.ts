@@ -25,6 +25,23 @@ describe('HomepageComponent', () => {
     for (const story of component.stories) localStorage.removeItem(`${savedKey}.${story.id}`);
   });
 
+  it('focuses the updated title when advancing inside the reader', () => {
+    const reader: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+    reader.open = true;
+    reader.scrollTop = 200;
+    const title = reader.querySelector('h2')!;
+    const next = reader.querySelector<HTMLButtonElement>('article button')!;
+    let announcedTitle = '';
+    title.addEventListener('focus', () => announcedTitle = title.textContent ?? '');
+    next.focus();
+    next.click();
+    fixture.detectChanges();
+
+    expect(document.activeElement).toBe(title);
+    expect(announcedTitle).toBe(component.stories[1].title);
+    expect(reader.scrollTop).toBe(0);
+  });
+
   it('wraps in both directions and filters the local collection after a reload', () => {
     component.changeStory(-1);
     expect(component.story.id).toBe('letter');

@@ -80,10 +80,10 @@
   </div>
   <article>
     <p class="kicker">StarLight collection · {{ story.topic }}</p>
-    <h2 id="reader-title">{{ story.title }}</h2>
+    <h2 #readerTitle id="reader-title" tabindex="-1">{{ story.title }}</h2>
     <img [src]="'assets/img/' + story.id + '.svg'" width="860" height="590" alt="">
     <p>{{ story.intro }}</p>
     <p *ngFor="let paragraph of story.paragraphs">{{ paragraph }}</p>
-    <button class="solid" (click)="changeStory(1); reader.scrollTop = 0">Next story →</button>
+    <button class="solid" (click)="nextInReader(reader, readerTitle)">Next story →</button>
   </article>
 </dialog>
