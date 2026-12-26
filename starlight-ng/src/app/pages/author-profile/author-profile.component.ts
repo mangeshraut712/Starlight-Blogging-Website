@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { catchError, of, Subscription, switchMap } from 'rxjs';
+import { catchError, finalize, of, Subscription, switchMap } from 'rxjs';
 import { User } from 'src/app/models/user';
 import { Post } from 'src/app/models/post';
 import { UserService } from 'src/app/services/user.service';
@@ -21,6 +21,8 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
   username = '';
   isLoading = true;
   isFollowing = false;
+  followFailed = false;
+  private readonly pendingFollows = new Set<number>();
   notFound = false;
   page = 1;
   hasMore = false;
@@ -104,6 +106,7 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
     this.moreRequest = undefined;
     this.isLoading = true;
     this.notFound = false;
+    this.followFailed = false;
     this.metaService.resetMeta();
     this.author = undefined;
     this.posts = [];
@@ -123,10 +126,30 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  get followPending(): boolean {
+    return !!this.author?.id && this.pendingFollows.has(this.author.id);
+  }
+
   toggleFollow(): void {
-    if (!this.canFollow || !this.author?.id) return;
-    this.userService.followUser(this.author.id, !this.isFollowing).subscribe({
-      next: () => this.isFollowing = !this.isFollowing
+    const id = this.author?.id;
+    if (!this.canFollow || !id || this.followPending) return;
+
+    const following = !this.isFollowing;
+    this.followFailed = false;
+    this.pendingFollows.add(id);
+    // Let the write finish across navigation, but only update the matching profile.
+    this.userService.followUser(id, following).pipe(
+      finalize(() => this.pendingFollows.delete(id))
+    ).subscribe({
+      next: () => {
+        if (this.destroyRef.destroyed || this.author?.id !== id || this.isFollowing === following) return;
+        this.isFollowing = following;
+        const count = this.author.follower_count ?? 0;
+        this.author.follower_count = Math.max(0, count + (following ? 1 : -1));
+      },
+      error: () => {
+        if (!this.destroyRef.destroyed && this.author?.id === id) this.followFailed = true;
+      }
     });
   }
 }

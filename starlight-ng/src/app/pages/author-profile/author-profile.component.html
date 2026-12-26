@@ -8,11 +8,12 @@
       <p class="author-bio muted" *ngIf="!author.bio">Writer on StarLight</p>
       <div class="author-stats">
         <span><strong>{{ author.post_count || 0 }}</strong> stories</span>
-        <span><strong>{{ author.follower_count || 0 }}</strong> followers</span>
+        <span><strong>{{ author.follower_count || 0 }}</strong> {{ author.follower_count === 1 ? 'follower' : 'followers' }}</span>
       </div>
-      <button type="button" class="btn-follow" *ngIf="canFollow" (click)="toggleFollow()" [attr.aria-pressed]="isFollowing">
+      <button type="button" class="btn-follow" *ngIf="canFollow" (click)="toggleFollow()" [attr.aria-pressed]="isFollowing" [disabled]="followPending">
         {{ isFollowing ? 'Following' : 'Follow' }}
       </button>
+      <p *ngIf="followFailed" role="alert">Could not update your follow status. Please try again.</p>
     </div>
   </header>
 
