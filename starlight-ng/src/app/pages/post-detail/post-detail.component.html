@@ -38,6 +38,10 @@
           </button>
         </div>
       </div>
+      <div role="status">
+        <span *ngIf="shareFailed">Could not copy the link. Copy it from your browser’s address bar.</span>
+        <span *ngIf="shareCopied" class="visually-hidden">Story link copied.</span>
+      </div>
     </header>
 
     <div class="article-cover" *ngIf="post.cover_image">

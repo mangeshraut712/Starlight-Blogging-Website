@@ -45,7 +45,7 @@ Framed captures of the live app (current UI).
 - Paginated explore feed with sorting (newest, oldest, likes, alphabetical)
 - Author profiles (`/author/:username`) with follow support
 - Full-text search and community filtering
-- Bookmarks, reading progress bar, and share-to-clipboard
+- Bookmarks, reading progress bar, and story link copying with address bar instructions if clipboard access fails
 - RSS feed at `/api/feed/rss`
 
 ### Community & engagement
