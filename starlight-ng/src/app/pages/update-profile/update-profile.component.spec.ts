@@ -10,6 +10,11 @@ describe('UpdateProfileComponent', () => {
   let component: UpdateProfileComponent;
   let fixture: ComponentFixture<UpdateProfileComponent>;
 
+  const profile = {
+    id: 7, first: 'Ada', last: 'Lovelace', email: 'ada@example.org',
+    bio: 'Writes about engines', username: 'ada',
+  };
+
   function control<T extends HTMLElement>(selector: string): T {
     const element = (fixture.nativeElement as HTMLElement).querySelector<T>(selector);
     if (!element) throw new Error(`Missing profile control: ${selector}`);
@@ -37,7 +42,7 @@ describe('UpdateProfileComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('form')).toBeNull();
     component.updateProfile();
     http.expectNone(req => req.method === 'PUT');
-    load.flush({ id: 7, bio: 'Existing bio' });
+    load.flush(profile);
   });
 
   it('keeps the editor unavailable after failure and restores it on retry', async () => {
@@ -51,7 +56,7 @@ describe('UpdateProfileComponent', () => {
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('[role="status"]')).toBeTruthy();
     const retry = http.expectOne(req => req.url.endsWith('/api/current_user'));
-    retry.flush({ id: 7, first: 'Ada', email: 'ada@example.org' });
+    retry.flush({ ...profile, username: null });
     fixture.detectChanges();
     await fixture.whenStable();
     expect((fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#inputEmail')?.value).toBe('ada@example.org');
@@ -59,9 +64,29 @@ describe('UpdateProfileComponent', () => {
     http.verify();
   });
 
+  it('rejects incomplete profile responses instead of saving blank fields', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    const { id, first, last, email, username } = profile;
+    for (const response of [{ id, bio: 'Existing bio' }, { id, first, last, email, username }, null]) {
+      http.expectOne(req => req.url.endsWith('/api/current_user')).flush(response);
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelector('form')).toBeNull();
+      component.updateProfile();
+      http.expectNone(req => req.method === 'PUT');
+      control<HTMLButtonElement>('button').click();
+      fixture.detectChanges();
+    }
+    http.expectOne(req => req.url.endsWith('/api/current_user')).flush(profile);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(control<HTMLInputElement>('#first-name').value).toBe('Ada');
+    expect(control<HTMLInputElement>('#last-name').value).toBe('Lovelace');
+    http.verify();
+  });
+
   it('allows only one pending update and restores the draft for retry', async () => {
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(req => req.url.endsWith('/api/current_user')).flush({ first: 'Ada', last: 'Lovelace' });
+    http.expectOne(req => req.url.endsWith('/api/current_user')).flush(profile);
     fixture.detectChanges();
     await fixture.whenStable();
     const first = control<HTMLInputElement>('#first-name');
@@ -95,7 +120,7 @@ describe('UpdateProfileComponent', () => {
 
   it('leaves a later name edit independent of a completed password change', async () => {
     const http = TestBed.inject(HttpTestingController);
-    http.expectOne(req => req.url.endsWith('/api/current_user')).flush({ first: 'Ada', last: 'Lovelace' });
+    http.expectOne(req => req.url.endsWith('/api/current_user')).flush(profile);
     fixture.detectChanges();
     await fixture.whenStable();
     const inputs = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('input[type="password"]'));
@@ -127,7 +152,7 @@ describe('UpdateProfileComponent', () => {
   it('does not redirect back to the editor when an update finishes after Cancel', () => {
     const http = TestBed.inject(HttpTestingController);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    http.expectOne(req => req.url.endsWith('/api/current_user')).flush({ first: 'Ada', last: 'Lovelace' });
+    http.expectOne(req => req.url.endsWith('/api/current_user')).flush(profile);
     fixture.detectChanges();
     component.updateProfile();
     const save = http.expectOne(req => req.method === 'PUT');
@@ -142,9 +167,7 @@ describe('UpdateProfileComponent', () => {
   it('keeps the loaded bio and username when saving the profile', async () => {
     const http = TestBed.inject(HttpTestingController);
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/api/current_user')).flush({
-      id: 7, first: 'Ada', last: 'Lovelace', bio: 'Writes about engines', username: 'ada',
-    });
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/api/current_user')).flush(profile);
 
     fixture.detectChanges();
     await fixture.whenStable();

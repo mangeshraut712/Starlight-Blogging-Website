@@ -37,15 +37,26 @@ export class UpdateProfileComponent implements OnInit {
   getUser(): void {
     this.loadFailed = false;
     this.userService.getUserData().subscribe({
-      next: ({ id, email, first, last, bio, username }) => {
-        this.user = { id, email, first, last, bio, username };
+      next: (profile: User | null) => {
+        if (!profile || !Number.isInteger(profile.id) ||
+            typeof profile.email !== 'string' || typeof profile.first !== 'string' ||
+            typeof profile.last !== 'string' || typeof profile.bio !== 'string' ||
+            (profile.username !== null && typeof profile.username !== 'string')) {
+          this.showLoadError();
+          return;
+        }
+        const { id, email, first, last, bio, username } = profile;
+        this.user = { id, email, first, last, bio, username: username ?? '' };
         this.changeDetector.markForCheck();
       },
-      error: () => {
-        this.loadFailed = true;
-        this.changeDetector.markForCheck();
-      }
+      error: () => this.showLoadError()
     });
+  }
+
+  private showLoadError(): void {
+    this.user = undefined;
+    this.loadFailed = true;
+    this.changeDetector.markForCheck();
   }
 
   goToHome() {

@@ -18,11 +18,11 @@
             <div class="error-message" role="alert">{{ message }}</div>
             <fieldset [disabled]="saving">
                 <label class="visually-hidden" for="first-name">First name</label>
-                <input type="text" [(ngModel)]="user.first" name="first" id="first-name" class="form-control" autocomplete="given-name" [value]="user.first">
+                <input type="text" [(ngModel)]="user.first" name="first" id="first-name" class="form-control" autocomplete="given-name">
                 <label class="visually-hidden" for="last-name">Last name</label>
-                <input type="text" [(ngModel)]="user.last" name="last" id="last-name" class="form-control" autocomplete="family-name" [value]="user.last">
+                <input type="text" [(ngModel)]="user.last" name="last" id="last-name" class="form-control" autocomplete="family-name">
                 <label class="visually-hidden" for="inputEmail">Email</label>
-                <input type="email" [(ngModel)]="user.email" name="email" id="inputEmail" class="form-control" autocomplete="email" [value]="user.email" readonly>
+                <input type="email" [(ngModel)]="user.email" name="email" id="inputEmail" class="form-control" autocomplete="email" readonly>
                 <label class="visually-hidden" for="inputPassword">Current password</label>
                 <input type="password" [(ngModel)]="oldPassword" name="oldPassword" id="inputPassword" class="form-control" placeholder="Old Password" autocomplete="current-password">
                 <label class="visually-hidden" for="inputConfirmPassword">New password</label>
