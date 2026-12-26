@@ -79,6 +79,53 @@ describe('NavbarComponent', () => {
     expect(focus).toHaveBeenCalledTimes(2);
   });
 
+  it('focuses a pointer-opened toggle and makes the closing panel immediately inert', () => {
+    const navbar: HTMLElement = fixture.nativeElement;
+    const toggle = navbar.querySelector<HTMLButtonElement>('.mobile-toggle')!;
+    const panel = navbar.querySelector<HTMLElement>('#mobile-navigation')!;
+    toggle.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(toggle);
+    expect(panel.hasAttribute('inert')).toBe(false);
+    toggle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(panel.hasAttribute('inert')).toBe(true);
+  });
+
+  it('releases the mobile panel on browser Back', () => {
+    const navbar: HTMLElement = fixture.nativeElement;
+    const toggle = navbar.querySelector<HTMLButtonElement>('.mobile-toggle')!;
+    toggle.click();
+    fixture.detectChanges();
+    navbar.querySelector<HTMLAnchorElement>('.mobile-nav a')!.focus();
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it('keeps the mobile panel on small resizes and releases it at desktop width', () => {
+    const navbar: HTMLElement = fixture.nativeElement;
+    const toggle = navbar.querySelector<HTMLButtonElement>('.mobile-toggle')!;
+    let mobile = true;
+    vi.stubGlobal('matchMedia', () => ({ matches: mobile }));
+    try {
+      toggle.click();
+      fixture.detectChanges();
+      navbar.querySelector<HTMLAnchorElement>('.mobile-nav a')!.focus();
+      window.dispatchEvent(new Event('resize'));
+      fixture.detectChanges();
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      mobile = false;
+      window.dispatchEvent(new Event('resize'));
+      fixture.detectChanges();
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(navbar.querySelector('.brand-link'));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('leaves Escape on unrelated header controls alone', () => {
     const navbar: HTMLElement = fixture.nativeElement;
     const toggle = navbar.querySelector<HTMLButtonElement>('.mobile-toggle');

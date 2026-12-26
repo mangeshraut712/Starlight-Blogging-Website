@@ -24,8 +24,23 @@ export class NavbarComponent {
     return this.authService.isLoggedIn();
   }
 
-  toggleMobileMenu(): void {
+  toggleMobileMenu(event: MouseEvent, toggle: HTMLButtonElement): void {
     this.mobileMenuOpen = !this.mobileMenuOpen;
+    // WebKit can leave focus on the page after a pointer click, losing Escape.
+    if (this.mobileMenuOpen && event.detail > 0) toggle.focus({ preventScroll: true });
+  }
+
+  leaveMobileMenu(panel: HTMLElement, target: HTMLElement): void {
+    if (!this.mobileMenuOpen) return;
+    if (panel.contains(document.activeElement)) target.focus({ preventScroll: true });
+    this.closeMobileMenu();
+  }
+
+  checkMenuWidth(panel: HTMLElement, toggle: HTMLButtonElement, brand: HTMLAnchorElement): void {
+    if (!this.mobileMenuOpen || window.matchMedia('(max-width: 991px)').matches) return;
+    // The mobile toggle is no longer available on desktop.
+    if (document.activeElement === toggle) brand.focus({ preventScroll: true });
+    this.leaveMobileMenu(panel, brand);
   }
 
   closeMobileMenu(): void {
