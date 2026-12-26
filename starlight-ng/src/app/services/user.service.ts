@@ -51,7 +51,7 @@ export class UserService {
     return this.http.get<User>(`${this.BASE_URL}/api/current_user`, httpOptions);
   }
 
-  updateUser(user: User): Observable<User> {
-    return this.http.put<User>(`${this.BASE_URL}/api/update-profile`, user, httpOptions);
+  updateUser(user: User): Observable<{ message: string; user: User }> {
+    return this.http.put<{ message: string; user: User }>(`${this.BASE_URL}/api/update-profile`, user, httpOptions);
   }
 }
