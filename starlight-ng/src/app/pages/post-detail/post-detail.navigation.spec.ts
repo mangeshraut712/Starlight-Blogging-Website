@@ -126,6 +126,66 @@ describe('PostDetailComponent navigation between stories', () => {
     expect(component.comments).toEqual([]);
   });
 
+  function startStoryActions() {
+    const pending = new Subject<Comment>();
+    Object.assign(TestBed.inject(AuthService), { isLoggedIn: () => true });
+    Object.assign(TestBed.inject(PostService), {
+      likePost: () => pending,
+      toggleBookmark: () => pending,
+      commentPost: () => pending,
+    });
+    Object.assign(TestBed.inject(UserService), { followUser: () => pending });
+    component.post.author_id = 7;
+    component.newComment = 'On Beta';
+    component.submitComment();
+    component.toggleLike();
+    component.toggleBookmark();
+    component.toggleFollow();
+    return pending;
+  }
+
+  it('keeps late story actions out of another story and its draft', () => {
+    params.next({ slug: 'b' });
+    const pending = startStoryActions();
+    params.next({ slug: 'a' });
+    component.newComment = 'Draft on Alpha';
+    pending.next(comment(21, 'On Beta'));
+    fixture.detectChanges();
+
+    expect(component.newComment).toBe('Draft on Alpha');
+    expect(text()).not.toContain('On Beta');
+    expect(component.post.likes).toBeUndefined();
+    expect(component.isLiked).toBe(true);
+    expect(component.isFollowing).toBe(false);
+  });
+
+  it('ignores earlier actions even after returning to the same story', () => {
+    params.next({ slug: 'b' });
+    const pending = startStoryActions();
+    params.next({ slug: 'a' });
+    params.next({ slug: 'b' });
+    pending.next(comment(21, 'On Beta'));
+
+    expect(component.isBookmarked).toBe(false);
+    expect(component.isLiked).toBe(false);
+    expect(component.isFollowing).toBe(false);
+    expect(component.comments).toEqual([]);
+  });
+
+  it('applies completed actions while the same story stays open', () => {
+    params.next({ slug: 'b' });
+    const pending = startStoryActions();
+    pending.next(comment(21, 'On Beta'));
+    fixture.detectChanges();
+
+    expect(text()).toContain('On Beta');
+    expect(component.newComment).toBe('');
+    expect(component.isLiked).toBe(true);
+    expect(component.post.likes).toBe(1);
+    expect(component.isBookmarked).toBe(true);
+    expect(component.isFollowing).toBe(true);
+  });
+
   it('preserves a new comment when the initial comment request fails late', () => {
     const pending = new Subject<Comment[]>();
     comments.set(2, () => pending);
