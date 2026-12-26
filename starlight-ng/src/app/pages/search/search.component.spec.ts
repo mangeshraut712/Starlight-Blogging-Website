@@ -108,6 +108,37 @@ describe('SearchComponent', () => {
     expect(text()).toContain('Found 2 results');
   });
 
+  it('keeps the results labeled with the submitted filters while the form is edited', () => {
+    const pending = new Subject<SearchResponse>();
+    reply = () => pending;
+    params.next({ q: ' moon ', label: ' News ' });
+    component.query = 'mars';
+    component.labelFilter = '';
+    pending.next(found('Moon'));
+    fixture.detectChanges();
+
+    const count = () => fixture.nativeElement.querySelector('.results-count').textContent;
+    expect(count()).toContain('for "moon"');
+    expect(count()).toContain('in News');
+    expect(component.query).toBe('mars');
+    expect(calls).toEqual([['moon', 'News']]);
+
+    reply = () => of(found());
+    params.next({ q: 'mars' });
+    fixture.detectChanges();
+    expect(count()).toContain('for "mars"');
+    expect(count()).not.toContain('in News');
+  });
+
+  it('removes the old search term from page metadata when the URL is cleared', () => {
+    const setPageMeta = vi.spyOn(TestBed.inject(MetaService), 'setPageMeta');
+    params.next({ q: 'moon' });
+    expect(setPageMeta).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Search: moon' }));
+    params.next({});
+    expect(setPageMeta).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Search' }));
+    expect(calls).toEqual([['moon', '']]);
+  });
+
   it('says so when nothing matches', () => {
     params.next({ q: 'nothing' });
     fixture.detectChanges();
