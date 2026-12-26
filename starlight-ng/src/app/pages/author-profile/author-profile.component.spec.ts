@@ -55,6 +55,121 @@ describe('AuthorProfileComponent', () => {
     fixture.detectChanges();
   });
 
+  describe('following authors', () => {
+    function followButton() {
+      const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.btn-follow');
+      if (!element) throw new Error('Expected a follow button on the author profile');
+      return element;
+    }
+    let request: Subject<{ following: boolean }>;
+
+    beforeEach(() => {
+      const auth = TestBed.inject(AuthService);
+      auth.isLoggedIn = () => true;
+      auth.getUid = () => '99';
+      request = new Subject();
+      users.followUser = () => request;
+      authors['ada'].next(author(1, 'ada', 'Ada'));
+      fixture.detectChanges();
+    });
+
+    it('keeps a late follow response off the next profile', () => {
+      followButton().click();
+      params.next({ username: 'bob' });
+      authors['bob'].next(author(2, 'bob', 'Bob'));
+      fixture.detectChanges();
+      expect(followButton().disabled).toBe(false);
+      request.next({ following: true });
+      fixture.detectChanges();
+      expect(followButton().getAttribute('aria-pressed')).toBe('false');
+      expect(text()).toContain('Bob Writer');
+    });
+
+    it('submits one change while pending and updates the follower count', () => {
+      let calls = 0;
+      users.followUser = () => { calls++; return request; };
+      followButton().click();
+      component.toggleFollow();
+      fixture.detectChanges();
+      expect(calls).toBe(1);
+      expect(followButton().disabled).toBe(true);
+      request.next({ following: true });
+      request.complete();
+      fixture.detectChanges();
+      expect(followButton().disabled).toBe(false);
+      expect(followButton().getAttribute('aria-pressed')).toBe('true');
+      expect(text()).toContain('1 follower');
+    });
+
+    it('uses the actual count when the server already follows the author', () => {
+      authors['ada'].next({ ...author(1, 'ada', 'Ada'), follower_count: 8 });
+      users.followUser = () => of({ following: true, follower_count: 8 });
+      component.toggleFollow();
+      fixture.detectChanges();
+      expect(component.author?.follower_count).toBe(8);
+      expect(followButton().getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('lets the reader retry after a failure without changing the pressed state', () => {
+      followButton().click();
+      request.error(new Error('offline'));
+      fixture.detectChanges();
+      expect(text()).toContain('Could not update your follow status');
+      expect(followButton().disabled).toBe(false);
+      expect(followButton().getAttribute('aria-pressed')).toBe('false');
+      users.followUser = () => of({ following: true });
+      followButton().click();
+      fixture.detectChanges();
+      expect(text()).not.toContain('Could not update your follow status');
+      expect(followButton().getAttribute('aria-pressed')).toBe('true');
+    });
+
+    for (const initial of [false, true]) {
+      for (const fresh of [false, true]) {
+        it(`handles a ${fresh ? 'fresh' : 'stale'} profile arriving after ${initial ? 'unfollow' : 'follow'}`, () => {
+          const snapshot = (following: boolean) => ({
+            ...author(1, 'ada', 'Ada'), is_following: following, follower_count: following ? 6 : 5
+          });
+          authors['ada'].next(snapshot(initial));
+          component.toggleFollow();
+          params.next({ username: 'bob' });
+          params.next({ username: 'ada' });
+          request.next({ following: !initial });
+          request.complete();
+          authors['ada'].next(snapshot(fresh ? !initial : initial));
+          fixture.detectChanges();
+          expect(followButton().getAttribute('aria-pressed')).toBe(String(!initial));
+          expect(component.author?.follower_count).toBe(initial ? 5 : 6);
+
+          // A later profile request may reflect a new change from another device.
+          params.next({ username: 'bob' });
+          params.next({ username: 'ada' });
+          authors['ada'].next(snapshot(initial));
+          expect(component.isFollowing).toBe(initial);
+        });
+      }
+    }
+
+    it('keeps a pending change on a return visit without counting it twice', () => {
+      followButton().click();
+      params.next({ username: 'bob' });
+      params.next({ username: 'ada' });
+      authors['ada'].next({ ...author(1, 'ada', 'Ada'), is_following: true, follower_count: 6 });
+      fixture.detectChanges();
+      expect(followButton().disabled).toBe(true);
+      request.next({ following: true });
+      request.complete();
+      fixture.detectChanges();
+      expect(followButton().disabled).toBe(false);
+      expect(component.author?.follower_count).toBe(6);
+      users.followUser = () => of({ following: false });
+      followButton().click();
+      fixture.detectChanges();
+      expect(component.author?.follower_count).toBe(5);
+      expect(followButton().getAttribute('aria-pressed')).toBe('false');
+    });
+  });
+
   it('shows the author and their posts once both load', () => {
     authors['ada'].next(author(1, 'ada', 'Ada'));
     fixture.detectChanges();
