@@ -29,10 +29,11 @@ describe('HomepageComponent', () => {
     const reader: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
     reader.open = true;
     reader.scrollTop = 200;
-    const title = reader.querySelector('h2')!;
-    const next = reader.querySelector<HTMLButtonElement>('article button')!;
+    const title = reader.querySelector('h2');
+    const next = reader.querySelector<HTMLButtonElement>('article button');
+    if (!title || !next) throw new Error('Expected a reader title and next story button');
     let announcedTitle = '';
-    title.addEventListener('focus', () => announcedTitle = title.textContent ?? '');
+    title.addEventListener('focus', () => announcedTitle = title.textContent);
     next.focus();
     next.click();
     fixture.detectChanges();
