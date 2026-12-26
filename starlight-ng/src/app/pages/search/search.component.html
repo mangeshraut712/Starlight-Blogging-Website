@@ -54,8 +54,8 @@
     <div *ngIf="!isLoading && hasSearched && !searchFailed" class="search-results">
       <p class="results-count">
         Found <strong>{{ resultCount }}</strong> result{{ resultCount !== 1 ? 's' : '' }}
-        <span *ngIf="query"> for "{{ query }}"</span>
-        <span *ngIf="labelFilter"> in {{ labelFilter }}</span>
+        <span *ngIf="submitted.query"> for "{{ submitted.query }}"</span>
+        <span *ngIf="submitted.label"> in {{ submitted.label }}</span>
       </p>
 
       <div *ngIf="results.length === 0" class="empty-results">

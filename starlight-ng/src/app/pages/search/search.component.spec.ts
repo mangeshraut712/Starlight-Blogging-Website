@@ -108,6 +108,60 @@ describe('SearchComponent', () => {
     expect(text()).toContain('Found 2 results');
   });
 
+  it('keeps the results labeled with the submitted filters while the form is edited', () => {
+    const pending = new Subject<SearchResponse>();
+    reply = () => pending;
+    params.next({ q: ' moon ', label: ' News ' });
+    component.query = 'mars';
+    component.labelFilter = '';
+    const moon = found('Moon');
+    pending.next(moon);
+    fixture.detectChanges();
+
+    expect(component.resultCount).toBe(1);
+    expect(component.results).toEqual(moon.results);
+    const count = () => fixture.nativeElement.querySelector('.results-count').textContent;
+    expect(count()).toContain('for "moon"');
+    expect(count()).toContain('in News');
+    expect(component.query).toBe('mars');
+    expect(calls).toEqual([['moon', 'News']]);
+
+    reply = () => of(found());
+    params.next({ q: 'mars' });
+    pending.next(found('Late Moon'));
+    fixture.detectChanges();
+    expect(calls).toEqual([['moon', 'News'], ['mars', '']]);
+    expect(component.resultCount).toBe(0);
+    expect(component.results).toEqual([]);
+    expect(text()).toContain('No posts found');
+    expect(count()).toContain('for "mars"');
+    expect(count()).not.toContain('in News');
+  });
+
+  it('keeps community-only results free of unsubmitted search terms', () => {
+    reply = () => of(found('Community story'));
+    params.next({ label: 'News' });
+    component.query = 'draft';
+    component.labelFilter = 'Other';
+    fixture.detectChanges();
+
+    const caption = fixture.nativeElement.querySelector('.results-count').textContent;
+    expect(caption).toContain('in News');
+    expect(caption).not.toContain('draft');
+    expect(caption).not.toContain('Other');
+    expect(calls).toEqual([['', 'News']]);
+    expect(component.resultCount).toBe(1);
+  });
+
+  it('removes the old search term from page metadata when the URL is cleared', () => {
+    const setPageMeta = vi.spyOn(TestBed.inject(MetaService), 'setPageMeta');
+    params.next({ q: 'moon' });
+    expect(setPageMeta).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Search: moon' }));
+    params.next({});
+    expect(setPageMeta).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Search' }));
+    expect(calls).toEqual([['moon', '']]);
+  });
+
   it('says so when nothing matches', () => {
     params.next({ q: 'nothing' });
     fixture.detectChanges();
