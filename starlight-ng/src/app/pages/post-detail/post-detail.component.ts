@@ -42,6 +42,9 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   readingProgress = 0;
   safeContent = '';
   shareCopied = false;
+  shareFailed = false;
+  private shareAttempt = 0;
+  private shareTimer?: number;
   private storyVersion = 0;
   private readonly injector = inject(Injector);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -86,6 +89,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.resetShare();
     window.removeEventListener('scroll', this.onScroll);
     this.metaService.resetMeta();
   }
@@ -99,6 +103,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
 
   private resetStory(): void {
     this.storyVersion++;
+    this.resetShare();
     this.metaService.resetMeta();
     this.isLoading = true;
     this.errorMessage = '';
@@ -175,12 +180,34 @@ export class PostDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  sharePost(): void {
+  private resetShare(): void {
+    this.shareAttempt++;
+    window.clearTimeout(this.shareTimer);
+    this.shareCopied = false;
+    this.shareFailed = false;
+  }
+
+  async sharePost(): Promise<void> {
+    this.resetShare();
+    const attempt = this.shareAttempt;
     const url = window.location.href;
-    navigator.clipboard.writeText(url).then(() => {
-      this.shareCopied = true;
-      setTimeout(() => this.shareCopied = false, 2000);
-    });
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      if (attempt !== this.shareAttempt || window.location.href !== url) return;
+      this.shareFailed = true;
+      this.changeDetector.markForCheck();
+      return;
+    }
+
+    // The router can reuse this view while the clipboard request is pending.
+    if (attempt !== this.shareAttempt || window.location.href !== url) return;
+    this.shareCopied = true;
+    this.changeDetector.markForCheck();
+    this.shareTimer = window.setTimeout(() => {
+      this.shareCopied = false;
+      this.changeDetector.markForCheck();
+    }, 2000);
   }
 
   toggleBookmark(): void {

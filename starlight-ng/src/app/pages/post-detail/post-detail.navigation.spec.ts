@@ -204,4 +204,64 @@ describe('PostDetailComponent navigation between stories', () => {
     expect(component.comments).toEqual([]);
     expect(component.errorMessage).toBe('');
   });
+
+  describe('story sharing', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    });
+
+    it('ignores a delayed copy after leaving and returning to the same story', async () => {
+      let complete: () => void = () => undefined;
+      const pending = new Promise<void>(resolve => { complete = resolve; });
+      vi.stubGlobal('navigator', { clipboard: { writeText: () => pending } });
+      const copy = component.sharePost();
+      params.next({ slug: 'b' });
+      params.next({ slug: 'a' });
+      complete();
+      await copy;
+      fixture.detectChanges();
+      expect(text()).not.toContain('Copied!');
+    });
+
+    it('clears an existing confirmation when reading a different story', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal('navigator', { clipboard: { writeText } });
+      await component.sharePost();
+      fixture.detectChanges();
+      expect(writeText).toHaveBeenCalledWith(window.location.href);
+      expect(text()).toContain('Copied!');
+      params.next({ slug: 'b' });
+      fixture.detectChanges();
+      expect(text()).not.toContain('Copied!');
+    });
+
+    it('explains how to copy manually and clears the message on retry', async () => {
+      vi.stubGlobal('navigator', {});
+      await component.sharePost();
+      fixture.detectChanges();
+      expect(text()).toContain('address bar');
+      const writeText = vi.fn().mockRejectedValueOnce(new Error('Denied')).mockResolvedValueOnce(undefined);
+      vi.stubGlobal('navigator', { clipboard: { writeText } });
+      await component.sharePost();
+      fixture.detectChanges();
+      expect(text()).toContain('address bar');
+      await component.sharePost();
+      fixture.detectChanges();
+      expect(text()).not.toContain('address bar');
+      expect(text()).toContain('Copied!');
+    });
+
+    it('gives a second successful copy its own confirmation interval', async () => {
+      vi.useFakeTimers();
+      vi.stubGlobal('navigator', { clipboard: { writeText: () => Promise.resolve() } });
+      await component.sharePost();
+      vi.advanceTimersByTime(1500);
+      await component.sharePost();
+      vi.advanceTimersByTime(500);
+      expect(component.shareCopied).toBe(true);
+      vi.advanceTimersByTime(1500);
+      expect(component.shareCopied).toBe(false);
+    });
+  });
 });
