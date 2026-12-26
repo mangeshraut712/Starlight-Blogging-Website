@@ -17,9 +17,13 @@ describe('NavbarComponent', () => {
   let component: NavbarComponent;
   let fixture: ComponentFixture<NavbarComponent>;
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   beforeEach(async () => {
+    vi.stubGlobal('matchMedia', () => new EventTarget());
     await TestBed.configureTestingModule({
       imports: [RouterTestingModule, HttpClientTestingModule, FormsModule],
       declarations: [ NavbarComponent ]
@@ -184,6 +188,27 @@ describe('NavbarComponent', () => {
       toggle.click();
       fixture.destroy();
       expect(remove).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each(['blurred toggle', 'visible theme'])('keeps focus visible on desktop after a %s', mode => {
+    const navbar: HTMLElement = fixture.nativeElement;
+    const toggle = requiredControl(navbar, '.mobile-toggle');
+    const theme = requiredControl(navbar, '.theme-toggle');
+    const layout = new EventTarget();
+    vi.stubGlobal('matchMedia', () => layout);
+    try {
+      toggle.click();
+      fixture.detectChanges();
+      toggle.focus();
+      if (mode === 'visible theme') theme.focus();
+      else toggle.blur();
+      layout.dispatchEvent(Object.assign(new Event('change'), { matches: false }));
+      fixture.detectChanges();
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(mode === 'visible theme' ? theme : navbar.querySelector('.brand-link'));
     } finally {
       vi.unstubAllGlobals();
     }

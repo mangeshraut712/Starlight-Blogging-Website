@@ -33,16 +33,16 @@ export class NavbarComponent implements OnDestroy {
       return;
     }
     this.mobileMenuOpen = true;
-    const mobile = window.matchMedia?.('(max-width: 991px)');
-    if (!mobile) return;
+    const mobile = window.matchMedia('(max-width: 991px)');
     const onChange = (change: MediaQueryListEvent) => {
       if (change.matches) return;
-      // The toggle is no longer available on desktop.
-      if (document.activeElement === toggle) brand.focus({ preventScroll: true });
+      // Layout may blur the hidden toggle before the change event reaches us.
+      const active = document.activeElement;
+      if (active === toggle || active === document.body) brand.focus({ preventScroll: true });
       this.leaveMobileMenu(panel, brand);
     };
     mobile.addEventListener('change', onChange);
-    this.releaseWidthListener = () => mobile.removeEventListener('change', onChange);
+    this.releaseWidthListener = () => { mobile.removeEventListener('change', onChange); };
   }
 
   ngOnDestroy(): void {
