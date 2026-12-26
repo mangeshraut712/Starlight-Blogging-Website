@@ -155,20 +155,35 @@ describe('NavbarComponent', () => {
   it('keeps the mobile panel on small resizes and releases it at desktop width', () => {
     const navbar: HTMLElement = fixture.nativeElement;
     const toggle = requiredControl(navbar, '.mobile-toggle');
-    let mobile = true;
-    vi.stubGlobal('matchMedia', () => ({ matches: mobile }));
+    const layout = Object.assign(new EventTarget(), { matches: true });
+    const listen = vi.spyOn(layout, 'addEventListener');
+    const remove = vi.spyOn(layout, 'removeEventListener');
+    const matchMedia = vi.fn(() => layout);
+    vi.stubGlobal('matchMedia', matchMedia);
     try {
       toggle.click();
       fixture.detectChanges();
       requiredControl(navbar, '.mobile-nav a').focus();
       window.dispatchEvent(new Event('resize'));
+      window.dispatchEvent(new Event('resize'));
       fixture.detectChanges();
       expect(toggle.getAttribute('aria-expanded')).toBe('true');
-      mobile = false;
-      window.dispatchEvent(new Event('resize'));
+      expect(matchMedia).toHaveBeenCalledTimes(1);
+      expect(matchMedia).toHaveBeenCalledWith('(max-width: 991px)');
+      layout.matches = false;
+      layout.dispatchEvent(Object.assign(new Event('change'), { matches: false }));
       fixture.detectChanges();
       expect(toggle.getAttribute('aria-expanded')).toBe('false');
       expect(document.activeElement).toBe(navbar.querySelector('.brand-link'));
+      expect(remove).toHaveBeenCalledWith('change', listen.mock.calls[0][1]);
+
+      layout.matches = true;
+      toggle.click();
+      toggle.click();
+      expect(remove).toHaveBeenCalledTimes(2);
+      toggle.click();
+      fixture.destroy();
+      expect(remove).toHaveBeenCalledTimes(3);
     } finally {
       vi.unstubAllGlobals();
     }

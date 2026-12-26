@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/services/auth.service';
 import { ThemeService } from 'src/app/services/theme.service';
@@ -10,7 +10,8 @@ import { ThemeService } from 'src/app/services/theme.service';
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.css']
 })
-export class NavbarComponent {
+export class NavbarComponent implements OnDestroy {
+  private releaseWidthListener?: () => void;
   mobileMenuOpen = false;
   searchQuery = '';
 
@@ -24,10 +25,28 @@ export class NavbarComponent {
     return this.authService.isLoggedIn();
   }
 
-  toggleMobileMenu(event: MouseEvent, toggle: HTMLButtonElement): void {
-    this.mobileMenuOpen = !this.mobileMenuOpen;
+  toggleMobileMenu(event: MouseEvent, toggle: HTMLButtonElement, panel: HTMLElement, brand: HTMLAnchorElement): void {
     // WebKit can leave focus on the page after a pointer click, losing Escape.
     if (event.detail > 0) toggle.focus({ preventScroll: true });
+    if (this.mobileMenuOpen) {
+      this.closeMobileMenu();
+      return;
+    }
+    this.mobileMenuOpen = true;
+    const mobile = window.matchMedia?.('(max-width: 991px)');
+    if (!mobile) return;
+    const onChange = (change: MediaQueryListEvent) => {
+      if (change.matches) return;
+      // The toggle is no longer available on desktop.
+      if (document.activeElement === toggle) brand.focus({ preventScroll: true });
+      this.leaveMobileMenu(panel, brand);
+    };
+    mobile.addEventListener('change', onChange);
+    this.releaseWidthListener = () => mobile.removeEventListener('change', onChange);
+  }
+
+  ngOnDestroy(): void {
+    this.releaseWidthListener?.();
   }
 
   leaveMobileMenu(panel: HTMLElement, target: HTMLElement): void {
@@ -36,17 +55,12 @@ export class NavbarComponent {
     this.closeMobileMenu();
   }
 
-  checkMenuWidth(panel: HTMLElement, toggle: HTMLButtonElement, brand: HTMLAnchorElement): void {
-    if (!this.mobileMenuOpen || window.matchMedia('(max-width: 991px)').matches) return;
-    // The mobile toggle is no longer available on desktop.
-    if (document.activeElement === toggle) brand.focus({ preventScroll: true });
-    this.leaveMobileMenu(panel, brand);
-  }
-
   closeMobileMenu(headerClick?: MouseEvent): void {
     if (this.mobileMenuOpen && headerClick?.currentTarget instanceof HTMLElement) {
       headerClick.currentTarget.focus({ preventScroll: true });
     }
+    this.releaseWidthListener?.();
+    this.releaseWidthListener = undefined;
     this.mobileMenuOpen = false;
   }
 

@@ -93,7 +93,7 @@
       </ng-template>
 
       <!-- Mobile Menu Toggle -->
-      <button #mobileToggle class="mobile-toggle" type="button" (click)="toggleMobileMenu($event, mobileToggle)"
+      <button #mobileToggle class="mobile-toggle" type="button" (click)="toggleMobileMenu($event, mobileToggle, mobilePanel, brand)"
         (keydown.escape)="dismissMobileMenu($event, mobileToggle)"
         [attr.aria-expanded]="mobileMenuOpen" aria-controls="mobile-navigation" aria-label="Toggle navigation menu">
         <span class="toggle-line" [class.open]="mobileMenuOpen"></span>
@@ -107,7 +107,6 @@
   <div #mobilePanel id="mobile-navigation" class="mobile-menu" [class.open]="mobileMenuOpen"
     [attr.inert]="mobileMenuOpen ? null : ''"
     (window:popstate)="leaveMobileMenu(mobilePanel, mobileToggle)"
-    (window:resize)="checkMenuWidth(mobilePanel, mobileToggle, brand)"
     (keydown.escape)="dismissMobileMenu($event, mobileToggle)">
     <!-- Logged In Mobile Menu -->
     <div *ngIf="isLoggedIn(); else guestMobileMenu" class="mobile-menu-content">
