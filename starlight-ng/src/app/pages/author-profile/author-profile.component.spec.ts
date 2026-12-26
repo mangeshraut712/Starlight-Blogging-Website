@@ -56,7 +56,7 @@ describe('AuthorProfileComponent', () => {
   });
 
   describe('following authors', () => {
-    const button = () => fixture.nativeElement.querySelector('.btn-follow') as HTMLButtonElement;
+    const followButton = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.btn-follow')!;
     let request: Subject<{ following: boolean }>;
 
     beforeEach(() => {
@@ -70,64 +70,64 @@ describe('AuthorProfileComponent', () => {
     });
 
     it('keeps a late follow response off the next profile', () => {
-      button().click();
+      followButton().click();
       params.next({ username: 'bob' });
       authors['bob'].next(author(2, 'bob', 'Bob'));
       fixture.detectChanges();
-      expect(button().disabled).toBe(false);
+      expect(followButton().disabled).toBe(false);
       request.next({ following: true });
       fixture.detectChanges();
-      expect(button().getAttribute('aria-pressed')).toBe('false');
+      expect(followButton().getAttribute('aria-pressed')).toBe('false');
       expect(text()).toContain('Bob Writer');
     });
 
     it('submits one change while pending and updates the follower count', () => {
       let calls = 0;
       users.followUser = () => { calls++; return request; };
-      button().click();
+      followButton().click();
       component.toggleFollow();
       fixture.detectChanges();
       expect(calls).toBe(1);
-      expect(button().disabled).toBe(true);
+      expect(followButton().disabled).toBe(true);
       request.next({ following: true });
       request.complete();
       fixture.detectChanges();
-      expect(button().disabled).toBe(false);
-      expect(button().getAttribute('aria-pressed')).toBe('true');
+      expect(followButton().disabled).toBe(false);
+      expect(followButton().getAttribute('aria-pressed')).toBe('true');
       expect(text()).toContain('1 follower');
     });
 
     it('lets the reader retry after a failure without changing the pressed state', () => {
-      button().click();
+      followButton().click();
       request.error(new Error('offline'));
       fixture.detectChanges();
       expect(text()).toContain('Could not update your follow status');
-      expect(button().disabled).toBe(false);
-      expect(button().getAttribute('aria-pressed')).toBe('false');
+      expect(followButton().disabled).toBe(false);
+      expect(followButton().getAttribute('aria-pressed')).toBe('false');
       users.followUser = () => of({ following: true });
-      button().click();
+      followButton().click();
       fixture.detectChanges();
       expect(text()).not.toContain('Could not update your follow status');
-      expect(button().getAttribute('aria-pressed')).toBe('true');
+      expect(followButton().getAttribute('aria-pressed')).toBe('true');
     });
 
     it('keeps a pending change on a return visit without counting it twice', () => {
-      button().click();
+      followButton().click();
       params.next({ username: 'bob' });
       params.next({ username: 'ada' });
       authors['ada'].next({ ...author(1, 'ada', 'Ada'), is_following: true, follower_count: 6 });
       fixture.detectChanges();
-      expect(button().disabled).toBe(true);
+      expect(followButton().disabled).toBe(true);
       request.next({ following: true });
       request.complete();
       fixture.detectChanges();
-      expect(button().disabled).toBe(false);
+      expect(followButton().disabled).toBe(false);
       expect(component.author?.follower_count).toBe(6);
       users.followUser = () => of({ following: false });
-      button().click();
+      followButton().click();
       fixture.detectChanges();
       expect(component.author?.follower_count).toBe(5);
-      expect(button().getAttribute('aria-pressed')).toBe('false');
+      expect(followButton().getAttribute('aria-pressed')).toBe('false');
     });
   });
 
