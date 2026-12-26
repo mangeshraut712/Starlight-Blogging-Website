@@ -922,11 +922,14 @@ def follow_user(user_id):
         if not existing:
             db.session.add(Follow(follower_id=follower_id, following_id=user_id))
             db.session.commit()
-        return jsonify({'following': True})
-    if existing:
+    elif existing:
         db.session.delete(existing)
         db.session.commit()
-    return jsonify({'following': False})
+
+    result = {'following': request.method == 'POST'}
+    if request.args.get('include_count') == '1':
+        result['follower_count'] = Follow.query.filter_by(following_id=user_id).count()
+    return jsonify(result)
 
 
 @app.route('/api/feed/rss', methods=['GET'])

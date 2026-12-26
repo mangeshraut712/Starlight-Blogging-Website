@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { catchError, finalize, of, Subscription, switchMap } from 'rxjs';
 import { User } from 'src/app/models/user';
 import { Post } from 'src/app/models/post';
-import { UserService } from 'src/app/services/user.service';
+import { FollowResult, UserService } from 'src/app/services/user.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { MetaService } from 'src/app/services/meta.service';
 
@@ -24,7 +24,7 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
   followFailed = false;
   private readonly pendingFollows = new Set<number>();
   // A returning profile request can carry a snapshot taken before a write finished.
-  private readonly changesDuringLoad = new Map<number, boolean>();
+  private readonly changesDuringLoad = new Map<number, FollowResult>();
   notFound = false;
   page = 1;
   hasMore = false;
@@ -124,7 +124,7 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
     this.author = author;
     this.isFollowing = !!author.is_following;
     const completed = author.id && this.changesDuringLoad.get(author.id);
-    if (typeof completed === 'boolean') this.applyFollow(completed);
+    if (completed && completed.following !== this.isFollowing) this.applyFollow(completed);
     this.changesDuringLoad.clear();
     this.metaService.setPageMeta({
       title: `${author.first} ${author.last}`,
@@ -132,11 +132,11 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
     });
   }
 
-  private applyFollow(following: boolean): void {
+  private applyFollow({ following, follower_count }: FollowResult): void {
     if (!this.author || this.isFollowing === following) return;
     this.isFollowing = following;
     const count = this.author.follower_count ?? 0;
-    this.author.follower_count = Math.max(0, count + (following ? 1 : -1));
+    this.author.follower_count = follower_count ?? Math.max(0, count + (following ? 1 : -1));
   }
 
   get followPending(): boolean {
@@ -151,13 +151,13 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
     this.followFailed = false;
     this.pendingFollows.add(id);
     // Let the write finish across navigation, but only update the matching profile.
-    this.userService.followUser(id, following).pipe(
+    this.userService.followUser(id, following, true).pipe(
       finalize(() => this.pendingFollows.delete(id))
     ).subscribe({
-      next: () => {
+      next: result => {
         if (this.destroyRef.destroyed) return;
-        if (this.author?.id === id) this.applyFollow(following);
-        else if (!this.author && this.isLoading) this.changesDuringLoad.set(id, following);
+        if (this.author?.id === id) this.applyFollow(result);
+        else if (!this.author && this.isLoading) this.changesDuringLoad.set(id, result);
       },
       error: () => {
         if (!this.destroyRef.destroyed && this.author?.id === id) this.followFailed = true;

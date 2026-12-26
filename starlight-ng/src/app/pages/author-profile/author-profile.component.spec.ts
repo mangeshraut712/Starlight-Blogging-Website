@@ -101,6 +101,15 @@ describe('AuthorProfileComponent', () => {
       expect(text()).toContain('1 follower');
     });
 
+    it('uses the actual count when the server already follows the author', () => {
+      authors['ada'].next({ ...author(1, 'ada', 'Ada'), follower_count: 8 });
+      users.followUser = () => of({ following: true, follower_count: 8 });
+      component.toggleFollow();
+      fixture.detectChanges();
+      expect(component.author?.follower_count).toBe(8);
+      expect(followButton().getAttribute('aria-pressed')).toBe('true');
+    });
+
     it('lets the reader retry after a failure without changing the pressed state', () => {
       followButton().click();
       request.error(new Error('offline'));
