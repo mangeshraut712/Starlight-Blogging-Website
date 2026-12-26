@@ -27,7 +27,7 @@ export class NavbarComponent {
   toggleMobileMenu(event: MouseEvent, toggle: HTMLButtonElement): void {
     this.mobileMenuOpen = !this.mobileMenuOpen;
     // WebKit can leave focus on the page after a pointer click, losing Escape.
-    if (this.mobileMenuOpen && event.detail > 0) toggle.focus({ preventScroll: true });
+    if (event.detail > 0) toggle.focus({ preventScroll: true });
   }
 
   leaveMobileMenu(panel: HTMLElement, target: HTMLElement): void {
@@ -43,7 +43,10 @@ export class NavbarComponent {
     this.leaveMobileMenu(panel, brand);
   }
 
-  closeMobileMenu(): void {
+  closeMobileMenu(headerClick?: MouseEvent): void {
+    if (this.mobileMenuOpen && headerClick?.currentTarget instanceof HTMLElement) {
+      headerClick.currentTarget.focus({ preventScroll: true });
+    }
     this.mobileMenuOpen = false;
   }
 

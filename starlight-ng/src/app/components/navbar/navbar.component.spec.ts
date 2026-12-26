@@ -92,6 +92,22 @@ describe('NavbarComponent', () => {
     expect(panel.hasAttribute('inert')).toBe(true);
   });
 
+  it('keeps focus on the clicked header control when it closes the panel', () => {
+    const navbar: HTMLElement = fixture.nativeElement;
+    const toggle = navbar.querySelector<HTMLButtonElement>('.mobile-toggle')!;
+    const link = navbar.querySelector<HTMLAnchorElement>('.mobile-nav a')!;
+    for (const selector of ['.mobile-toggle', '.auth-link', '.brand-link']) {
+      const target = navbar.querySelector<HTMLElement>(selector)!;
+      toggle.click();
+      fixture.detectChanges();
+      link.focus();
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+      fixture.detectChanges();
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(target);
+    }
+  });
+
   it('releases the mobile panel on browser Back', () => {
     const navbar: HTMLElement = fixture.nativeElement;
     const toggle = navbar.querySelector<HTMLButtonElement>('.mobile-toggle')!;

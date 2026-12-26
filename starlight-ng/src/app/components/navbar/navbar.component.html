@@ -4,7 +4,7 @@
 
     <!-- Logo Section -->
     <div class="navbar-brand">
-      <a #brand [routerLink]="isLoggedIn() ? '/explore' : '/'" class="brand-link" (click)="closeMobileMenu()">
+      <a #brand [routerLink]="isLoggedIn() ? '/explore' : '/'" class="brand-link" (click)="closeMobileMenu($event)">
         <span aria-hidden="true" class="brand-star">✦</span>
         <span class="brand-name">StarLight</span>
       </a>
@@ -64,13 +64,13 @@
           </button>
           <ul class="dropdown-menu" aria-labelledby="userMenu">
             <li>
-              <a class="dropdown-item" routerLink="/update-profile" (click)="closeMobileMenu()">
+              <a class="dropdown-item" routerLink="/update-profile" (click)="closeMobileMenu($event)">
                 <i class="bi bi-person-gear"></i> Profile Settings
               </a>
             </li>
             <li><hr class="dropdown-divider"></li>
             <li>
-              <button type="button" class="dropdown-item logout-item" (click)="logout(); closeMobileMenu()">
+              <button type="button" class="dropdown-item logout-item" (click)="logout(); closeMobileMenu($event)">
                 <i class="bi bi-box-arrow-right"></i> Sign Out
               </button>
             </li>
@@ -81,11 +81,11 @@
       <!-- Guest Actions -->
       <ng-template #guestActions>
         <div class="guest-actions">
-          <a routerLink="/login" routerLinkActive="active" class="auth-link" (click)="closeMobileMenu()">
+          <a routerLink="/login" routerLinkActive="active" class="auth-link" (click)="closeMobileMenu($event)">
             <i class="bi bi-box-arrow-in-right"></i>
             <span>Sign In</span>
           </a>
-          <a routerLink="/registration" routerLinkActive="active" class="cta-link" (click)="closeMobileMenu()">
+          <a routerLink="/registration" routerLinkActive="active" class="cta-link" (click)="closeMobileMenu($event)">
             <i class="bi bi-rocket-takeoff"></i>
             <span>Get Started</span>
           </a>
