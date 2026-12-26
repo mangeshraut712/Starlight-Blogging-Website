@@ -23,6 +23,8 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
   isFollowing = false;
   followFailed = false;
   private readonly pendingFollows = new Set<number>();
+  // A returning profile request can carry a snapshot taken before a write finished.
+  private readonly changesDuringLoad = new Map<number, boolean>();
   notFound = false;
   page = 1;
   hasMore = false;
@@ -105,6 +107,7 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
     this.moreRequest?.unsubscribe();
     this.moreRequest = undefined;
     this.isLoading = true;
+    this.changesDuringLoad.clear();
     this.notFound = false;
     this.followFailed = false;
     this.metaService.resetMeta();
@@ -120,10 +123,20 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
   private showAuthor(author: User): void {
     this.author = author;
     this.isFollowing = !!author.is_following;
+    const completed = author.id && this.changesDuringLoad.get(author.id);
+    if (typeof completed === 'boolean') this.applyFollow(completed);
+    this.changesDuringLoad.clear();
     this.metaService.setPageMeta({
       title: `${author.first} ${author.last}`,
       description: author.bio || `Stories by ${author.first} ${author.last} on StarLight`
     });
+  }
+
+  private applyFollow(following: boolean): void {
+    if (!this.author || this.isFollowing === following) return;
+    this.isFollowing = following;
+    const count = this.author.follower_count ?? 0;
+    this.author.follower_count = Math.max(0, count + (following ? 1 : -1));
   }
 
   get followPending(): boolean {
@@ -142,10 +155,9 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
       finalize(() => this.pendingFollows.delete(id))
     ).subscribe({
       next: () => {
-        if (this.destroyRef.destroyed || this.author?.id !== id || this.isFollowing === following) return;
-        this.isFollowing = following;
-        const count = this.author.follower_count ?? 0;
-        this.author.follower_count = Math.max(0, count + (following ? 1 : -1));
+        if (this.destroyRef.destroyed) return;
+        if (this.author?.id === id) this.applyFollow(following);
+        else if (!this.author && this.isLoading) this.changesDuringLoad.set(id, following);
       },
       error: () => {
         if (!this.destroyRef.destroyed && this.author?.id === id) this.followFailed = true;

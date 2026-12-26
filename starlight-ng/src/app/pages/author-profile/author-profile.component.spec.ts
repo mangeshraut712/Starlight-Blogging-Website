@@ -56,7 +56,11 @@ describe('AuthorProfileComponent', () => {
   });
 
   describe('following authors', () => {
-    const followButton = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.btn-follow')!;
+    function followButton() {
+      const element = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.btn-follow');
+      if (!element) throw new Error('Expected a follow button on the author profile');
+      return element;
+    }
     let request: Subject<{ following: boolean }>;
 
     beforeEach(() => {
@@ -110,6 +114,32 @@ describe('AuthorProfileComponent', () => {
       expect(text()).not.toContain('Could not update your follow status');
       expect(followButton().getAttribute('aria-pressed')).toBe('true');
     });
+
+    for (const initial of [false, true]) {
+      for (const fresh of [false, true]) {
+        it(`handles a ${fresh ? 'fresh' : 'stale'} profile arriving after ${initial ? 'unfollow' : 'follow'}`, () => {
+          const snapshot = (following: boolean) => ({
+            ...author(1, 'ada', 'Ada'), is_following: following, follower_count: following ? 6 : 5
+          });
+          authors['ada'].next(snapshot(initial));
+          component.toggleFollow();
+          params.next({ username: 'bob' });
+          params.next({ username: 'ada' });
+          request.next({ following: !initial });
+          request.complete();
+          authors['ada'].next(snapshot(fresh ? !initial : initial));
+          fixture.detectChanges();
+          expect(followButton().getAttribute('aria-pressed')).toBe(String(!initial));
+          expect(component.author?.follower_count).toBe(initial ? 5 : 6);
+
+          // A later profile request may reflect a new change from another device.
+          params.next({ username: 'bob' });
+          params.next({ username: 'ada' });
+          authors['ada'].next(snapshot(initial));
+          expect(component.isFollowing).toBe(initial);
+        });
+      }
+    }
 
     it('keeps a pending change on a return visit without counting it twice', () => {
       followButton().click();
