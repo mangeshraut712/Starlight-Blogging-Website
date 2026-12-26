@@ -38,6 +38,7 @@
                   type="text"
                   [(ngModel)]="post.title"
                   name="title"
+                  [disabled]="isSaving"
                   class="form-control"
                   required
                   minlength="5"
@@ -63,6 +64,7 @@
                     [(ngModel)]="post.content"
                     name="content"
                     [init]="editorConfig"
+                    [disabled]="isSaving"
                     required
                   ></editor>
                 </div>
