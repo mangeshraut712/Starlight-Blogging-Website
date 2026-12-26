@@ -1,7 +1,7 @@
 import { afterNextRender, ChangeDetectorRef, Injector, Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, EMPTY, of, switchMap } from 'rxjs';
+import { catchError, EMPTY, filter, Observable, of, switchMap } from 'rxjs';
 import { SecurityContext } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Post } from 'src/app/models/post';
@@ -42,6 +42,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   readingProgress = 0;
   safeContent = '';
   shareCopied = false;
+  private storyVersion = 0;
   private readonly injector = inject(Injector);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -97,6 +98,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   };
 
   private resetStory(): void {
+    this.storyVersion++;
     this.metaService.resetMeta();
     this.isLoading = true;
     this.errorMessage = '';
@@ -139,13 +141,19 @@ export class PostDetailComponent implements OnInit, OnDestroy {
     return Math.max(1, Math.ceil(words / 200));
   }
 
+  // Let writes finish, but only update the visit that started them, even on Back.
+  private forCurrentStory<T>(request: Observable<T>): Observable<T> {
+    const version = this.storyVersion;
+    return request.pipe(filter(() => version === this.storyVersion));
+  }
+
   toggleLike(): void {
     if (!this.authService.isLoggedIn()) {
       this.router.navigate(['/login']);
       return;
     }
     if (!this.post.id) return;
-    this.postService.likePost(this.post.id).subscribe({
+    this.forCurrentStory(this.postService.likePost(this.post.id)).subscribe({
       next: () => {
         this.isLiked = !this.isLiked;
         this.post.likes = (this.post.likes || 0) + (this.isLiked ? 1 : -1);
@@ -159,7 +167,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
       return;
     }
     if (!this.newComment.trim() || !this.post.id) return;
-    this.postService.commentPost(this.post.id, this.newComment.trim()).subscribe({
+    this.forCurrentStory(this.postService.commentPost(this.post.id, this.newComment.trim())).subscribe({
       next: (comment: any) => {
         this.comments.unshift(comment);
         this.newComment = '';
@@ -182,7 +190,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
     }
     if (!this.post.id) return;
     const next = !this.isBookmarked;
-    this.postService.toggleBookmark(this.post.id, next).subscribe({
+    this.forCurrentStory(this.postService.toggleBookmark(this.post.id, next)).subscribe({
       next: () => this.isBookmarked = next
     });
   }
@@ -194,7 +202,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
     }
     if (!this.post.author_id || this.post.author_id === Number(this.authService.getUid())) return;
     const next = !this.isFollowing;
-    this.userService.followUser(this.post.author_id, next).subscribe({
+    this.forCurrentStory(this.userService.followUser(this.post.author_id, next)).subscribe({
       next: () => this.isFollowing = next
     });
   }
