@@ -1,9 +1,9 @@
-import { Component, Input, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnInit, ChangeDetectionStrategy, ViewChild } from '@angular/core';
+import { NgForm } from '@angular/forms';
 import { Router } from '@angular/router';
-import { ActivatedRoute } from '@angular/router';
+import { finalize } from 'rxjs';
 // classes
 import { User } from 'src/app/models/user';
-import { AuthService } from 'src/app/services/auth.service';
 // services
 import { UserService } from 'src/app/services/user.service';
 
@@ -16,45 +16,59 @@ import { UserService } from 'src/app/services/user.service';
 })
 export class UpdateProfileComponent implements OnInit {
 
-  user: User;
+  user?: User;
+  loadFailed = false;
+  saving = false;
   message: string ="";
-  oldPassword:string = "";
+  oldPassword = '';
+  @ViewChild(NgForm) private profileForm?: NgForm;
   @Input() url: string | ArrayBuffer | null | undefined;
-Update: any;
 
-
-  constructor(private router: Router, private route: ActivatedRoute, private userService: UserService, private authService: AuthService) {
-    this.user = new User();
-  }
+  constructor(
+    private router: Router,
+    private userService: UserService,
+    private changeDetector: ChangeDetectorRef
+  ) {}
 
   ngOnInit() {
     this.getUser();
-	}
+  }
 
-	// getUser(userId: number): void {
-	getUser(): void {
-    const uid = Number(this.authService.getUid());
-    this.userService.getUserById(uid).subscribe(
-      (data) => {
-        // this.user = data;
-        this.user.email = data.email;
-        this.user.first = data.first;
-        this.user.last = data.last;
-        this.user.id = data.id;
-        // The form has no bio/username inputs; keep them so saving does not clear them.
-        this.user.bio = data.bio;
-        this.user.username = data.username;
-        console.log("gerUserData return: ", this.user);
+  getUser(): void {
+    this.loadFailed = false;
+    this.userService.getUserData().subscribe({
+      next: (profile: User | null) => {
+        if (!profile || !Number.isInteger(profile.id) ||
+            typeof profile.email !== 'string' || typeof profile.first !== 'string' ||
+            typeof profile.last !== 'string' || typeof profile.bio !== 'string' ||
+            (profile.username !== null && typeof profile.username !== 'string')) {
+          this.showLoadError();
+          return;
+        }
+        const { id, email, first, last, bio, username } = profile;
+        this.user = { id, email, first, last, bio, username: username ?? '' };
+        this.changeDetector.markForCheck();
+      },
+      error: () => {
+        this.showLoadError();
       }
-    )
-	}
-	
-  
+    });
+  }
+
+  private showLoadError(): void {
+    this.user = undefined;
+    this.loadFailed = true;
+    this.changeDetector.markForCheck();
+  }
+
   goToHome() {
     this.router.navigate(['/explore']);
   }
 
   updateProfile() {
+    if (!this.user || this.saving) return;
+    this.saving = true;
+    this.message = '';
     const payload: Record<string, string> = {
       first: this.user.first || '',
       last: this.user.last || '',
@@ -65,21 +79,22 @@ Update: any;
       payload['password'] = this.user.password;
       payload['old_password'] = this.oldPassword;
     }
-    this.userService.updateUser(payload as User).subscribe(
-      (response:any) => {
-        console.log("updateProfile response = " + response.message);
-        // alert('Profile updated successfully');
+    this.userService.updateUser(payload as User).pipe(
+      finalize(() => {
+        this.saving = false;
+        this.changeDetector.markForCheck();
+      })
+    ).subscribe({
+      next: response => {
+        this.profileForm?.controls['oldPassword']?.reset('');
+        this.profileForm?.controls['password']?.reset('');
         this.message = response.message;
-        this.router.navigate(['update-profile']);
       },
-      (error:any) => {
+      error: error => {
         this.message = error?.error?.error || 'Update failed. Please check your information and try again.';
       }
-    );
+    });
   }
-  // updateProfile(): void {		
-	// 	this.userService.updateUser(this.user).subscribe(success=> {this.goBack();});
-	// }
 
   onSelectFile(event:any) {
     if (event.target.files && event.target.files[0]) {
