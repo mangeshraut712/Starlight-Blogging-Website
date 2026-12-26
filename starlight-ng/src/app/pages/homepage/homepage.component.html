@@ -28,7 +28,7 @@
       <h2 id="collection">The StarLight collection</h2>
       <div class="filters">
         <button [attr.aria-pressed]="!savedOnly" (click)="savedOnly = false">All stories</button>
-        <button [attr.aria-pressed]="savedOnly" (click)="savedOnly = true">Saved ({{ saved.size }})</button>
+        <button #savedFilter [attr.aria-pressed]="savedOnly" (click)="savedOnly = true">Saved ({{ saved.size }})</button>
       </div>
     </div>
     <p class="storage" role="status">{{ sessionOnly ? 'Storage unavailable. Saves last until you leave this page.' : 'Collection saves stay in this browser.' }}</p>
@@ -72,7 +72,7 @@
   </section>
 </div>
 
-<dialog #reader aria-labelledby="reader-title" [class.large]="largePrint">
+<dialog #reader (close)="onReaderClose(reader, savedFilter)" aria-labelledby="reader-title" [class.large]="largePrint">
   <div class="reader-bar">
     <button (click)="reader.close()">← Close</button>
     <button aria-label="Larger text" [attr.aria-pressed]="largePrint" (click)="largePrint = !largePrint">Aa</button>
