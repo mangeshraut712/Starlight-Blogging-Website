@@ -71,6 +71,7 @@ describe('UpdateProfileComponent', () => {
     submit.click();
     fixture.detectChanges();
     component.updateProfile();
+    const feedback = control('[role="alert"]');
     const requests = http.match(req => req.method === 'PUT');
     expect(requests.length).toBe(1);
     expect(first.matches(':disabled')).toBe(true);
@@ -79,15 +80,15 @@ describe('UpdateProfileComponent', () => {
     fixture.detectChanges();
     expect(first.matches(':disabled')).toBe(false);
     expect(first.value).toBe('Augusta');
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Update failed');
+    expect(feedback.textContent).toContain('Update failed');
     submit.click();
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Update failed');
+    expect(feedback.textContent).not.toContain('Update failed');
     const retry = http.expectOne(req => req.method === 'PUT');
     expect(retry.request.body.first).toBe('Augusta');
     retry.flush({ message: 'Updated' });
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Updated');
+    expect(feedback.textContent).toContain('Updated');
     expect(submit.matches(':disabled')).toBe(false);
     http.verify();
   });
