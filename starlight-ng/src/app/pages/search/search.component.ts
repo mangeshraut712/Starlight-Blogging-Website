@@ -7,6 +7,8 @@ import { PostService } from 'src/app/services/post.service';
 import { DataService } from 'src/app/services/data.service';
 import { MetaService } from 'src/app/services/meta.service';
 
+type SearchFilters = Readonly<{ query: string; label: string }>;
+
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
   selector: 'app-search',
@@ -17,7 +19,7 @@ import { MetaService } from 'src/app/services/meta.service';
 export class SearchComponent implements OnInit, OnDestroy {
   query = '';
   labelFilter = '';
-  submitted = { query: '', label: '' };
+  submitted: SearchFilters = { query: '', label: '' };
   communityList: string[] = [];
   results: Post[] = [];
   isLoading = false;
@@ -58,7 +60,7 @@ export class SearchComponent implements OnInit, OnDestroy {
           type: 'website'
         });
         if (this.query || this.labelFilter) {
-          return this.runSearch();
+          return this.runSearch(this.submitted);
         }
 
         this.results = [];
@@ -107,14 +109,14 @@ export class SearchComponent implements OnInit, OnDestroy {
     });
   }
 
-  private runSearch() {
+  private runSearch(submitted: SearchFilters) {
     this.isLoading = true;
     this.hasSearched = true;
     this.searchFailed = false;
     this.searchErrorMessage = '';
     this.canRetry = false;
     this.changeDetector.markForCheck();
-    return this.postService.searchPosts(this.submitted.query, this.submitted.label).pipe(
+    return this.postService.searchPosts(submitted.query, submitted.label).pipe(
       // A failed request is not the same as "no posts found": say so and offer a retry.
       catchError((error: { status?: number }) => {
         this.searchFailed = true;

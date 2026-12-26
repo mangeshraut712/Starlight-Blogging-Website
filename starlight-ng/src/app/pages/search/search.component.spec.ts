@@ -114,9 +114,12 @@ describe('SearchComponent', () => {
     params.next({ q: ' moon ', label: ' News ' });
     component.query = 'mars';
     component.labelFilter = '';
-    pending.next(found('Moon'));
+    const moon = found('Moon');
+    pending.next(moon);
     fixture.detectChanges();
 
+    expect(component.resultCount).toBe(1);
+    expect(component.results).toEqual(moon.results);
     const count = () => fixture.nativeElement.querySelector('.results-count').textContent;
     expect(count()).toContain('for "moon"');
     expect(count()).toContain('in News');
@@ -125,7 +128,12 @@ describe('SearchComponent', () => {
 
     reply = () => of(found());
     params.next({ q: 'mars' });
+    pending.next(found('Late Moon'));
     fixture.detectChanges();
+    expect(calls).toEqual([['moon', 'News'], ['mars', '']]);
+    expect(component.resultCount).toBe(0);
+    expect(component.results).toEqual([]);
+    expect(text()).toContain('No posts found');
     expect(count()).toContain('for "mars"');
     expect(count()).not.toContain('in News');
   });
