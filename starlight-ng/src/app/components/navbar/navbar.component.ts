@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/services/auth.service';
 import { ThemeService } from 'src/app/services/theme.service';
@@ -10,7 +10,8 @@ import { ThemeService } from 'src/app/services/theme.service';
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.css']
 })
-export class NavbarComponent {
+export class NavbarComponent implements OnDestroy {
+  private releaseWidthListener?: () => void;
   mobileMenuOpen = false;
   searchQuery = '';
 
@@ -24,12 +25,49 @@ export class NavbarComponent {
     return this.authService.isLoggedIn();
   }
 
-  toggleMobileMenu(): void {
-    this.mobileMenuOpen = !this.mobileMenuOpen;
+  toggleMobileMenu(event: MouseEvent, toggle: HTMLButtonElement, panel: HTMLElement, brand: HTMLAnchorElement): void {
+    // WebKit can leave focus on the page after a pointer click, losing Escape.
+    if (event.detail > 0) toggle.focus({ preventScroll: true });
+    if (this.mobileMenuOpen) {
+      this.closeMobileMenu();
+      return;
+    }
+    this.mobileMenuOpen = true;
+    const mobile = window.matchMedia('(max-width: 991px)');
+    const onChange = (change: MediaQueryListEvent) => {
+      if (change.matches) return;
+      // Layout may blur the hidden toggle before the change event reaches us.
+      const active = document.activeElement;
+      if (active === toggle || active === document.body) brand.focus({ preventScroll: true });
+      this.leaveMobileMenu(panel, brand);
+    };
+    mobile.addEventListener('change', onChange);
+    this.releaseWidthListener = () => { mobile.removeEventListener('change', onChange); };
   }
 
-  closeMobileMenu(): void {
+  ngOnDestroy(): void {
+    this.releaseWidthListener?.();
+  }
+
+  leaveMobileMenu(panel: HTMLElement, target: HTMLElement): void {
+    if (!this.mobileMenuOpen) return;
+    if (panel.contains(document.activeElement)) target.focus({ preventScroll: true });
+    this.closeMobileMenu();
+  }
+
+  closeMobileMenu(headerClick?: MouseEvent): void {
+    if (this.mobileMenuOpen && headerClick?.currentTarget instanceof HTMLElement) {
+      headerClick.currentTarget.focus({ preventScroll: true });
+    }
+    this.releaseWidthListener?.();
+    this.releaseWidthListener = undefined;
     this.mobileMenuOpen = false;
+  }
+
+  finishAccountAction(target: HTMLElement): void {
+    // Bootstrap hides the selected item, and signing out removes the account toggle.
+    this.closeMobileMenu();
+    target.focus({ preventScroll: true });
   }
 
   dismissMobileMenu(event: Event, toggle: HTMLButtonElement): void {
