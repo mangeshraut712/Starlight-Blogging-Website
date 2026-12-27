@@ -101,7 +101,7 @@ export class PostService {
 
   toggleBookmark(postId: number, bookmark: boolean) {
     const method = bookmark ? 'post' : 'delete';
-    return this.http.request(method, `${this.BASE_URL}/api/posts/${postId}/bookmark`, httpOptions);
+    return this.http.request<{ bookmarked: boolean }>(method, `${this.BASE_URL}/api/posts/${postId}/bookmark`, httpOptions);
   }
 
   getBookmarks(): Observable<Post[]> {

@@ -23,7 +23,8 @@
             <i class="bi" [class.bi-heart]="!isLiked" [class.bi-heart-fill]="isLiked"></i>
             <span>{{ post.likes || 0 }}</span>
           </button>
-          <button type="button" class="action-btn" (click)="toggleBookmark()" [class.active]="isBookmarked" [attr.aria-pressed]="isBookmarked" *ngIf="isLoggedIn()">
+          <button type="button" class="action-btn" (click)="toggleBookmark()" [class.active]="isBookmarked" [attr.aria-pressed]="isBookmarked"
+            [attr.aria-disabled]="bookmarkPending" [attr.aria-busy]="bookmarkPending" *ngIf="isLoggedIn()">
             <i class="bi" [class.bi-bookmark]="!isBookmarked" [class.bi-bookmark-fill]="isBookmarked"></i>
             <span>{{ isBookmarked ? 'Saved' : 'Save' }}</span>
           </button>
@@ -37,6 +38,10 @@
             <span>{{ shareCopied ? 'Copied!' : 'Share' }}</span>
           </button>
         </div>
+      </div>
+      <div role="status">
+        <span *ngIf="bookmarkPending">Updating your Reading List…</span>
+        <span *ngIf="bookmarkFailed">Could not update your Reading List. Try again.</span>
       </div>
       <div role="status">
         <span *ngIf="shareFailed">Could not copy the link. Copy it from your browser’s address bar.</span>

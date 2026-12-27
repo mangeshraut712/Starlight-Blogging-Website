@@ -1,7 +1,7 @@
 import { afterNextRender, ChangeDetectorRef, Injector, Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, EMPTY, filter, Observable, of, switchMap } from 'rxjs';
+import { catchError, EMPTY, filter, finalize, Observable, of, switchMap, take } from 'rxjs';
 import { SecurityContext } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { Post } from 'src/app/models/post';
@@ -46,6 +46,8 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   private shareAttempt = 0;
   private shareTimer?: number;
   private storyVersion = 0;
+  private readonly pendingBookmarks = new Set<number>();
+  bookmarkFailed = false;
   private readonly injector = inject(Injector);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -103,6 +105,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
 
   private resetStory(): void {
     this.storyVersion++;
+    this.bookmarkFailed = false;
     this.resetShare();
     this.metaService.resetMeta();
     this.isLoading = true;
@@ -210,15 +213,42 @@ export class PostDetailComponent implements OnInit, OnDestroy {
     }, 2000);
   }
 
+  get bookmarkPending(): boolean {
+    return this.post.id !== undefined && this.pendingBookmarks.has(this.post.id);
+  }
+
   toggleBookmark(): void {
     if (!this.authService.isLoggedIn()) {
       this.router.navigate(['/login']);
       return;
     }
-    if (!this.post.id) return;
-    const next = !this.isBookmarked;
-    this.forCurrentStory(this.postService.toggleBookmark(this.post.id, next)).subscribe({
-      next: () => this.isBookmarked = next
+    const id = this.post.id;
+    if (!id || this.bookmarkPending) return;
+
+    // Reopening a story can create a fresh Post while its first write is pending.
+    const version = this.storyVersion;
+    const desired = !this.isBookmarked;
+    this.bookmarkFailed = false;
+    this.pendingBookmarks.add(id);
+    this.postService.toggleBookmark(id, desired).pipe(
+      take(1),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => {
+        this.pendingBookmarks.delete(id);
+        if (!this.destroyRef.destroyed) this.changeDetector.markForCheck();
+      })
+    ).subscribe({
+      next: response => {
+        if (version !== this.storyVersion) return;
+        if (response?.bookmarked !== desired) {
+          this.bookmarkFailed = true;
+          return;
+        }
+        this.isBookmarked = desired;
+      },
+      error: () => {
+        if (version === this.storyVersion) this.bookmarkFailed = true;
+      }
     });
   }
 

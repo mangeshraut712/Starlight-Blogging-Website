@@ -78,6 +78,83 @@ describe('PostDetailComponent navigation between stories', () => {
     }
   });
 
+  describe('Reading List actions', () => {
+    const button = () => fixture.nativeElement.querySelector('.bi-bookmark, .bi-bookmark-fill')
+      .closest('button') as HTMLButtonElement;
+
+    beforeEach(() => {
+      Object.assign(TestBed.inject(AuthService), { isLoggedIn: () => true });
+      fixture.detectChanges();
+    });
+
+    it('keeps a single pending save and uses the confirmed state', () => {
+      params.next({ slug: 'b' });
+      fixture.detectChanges();
+      const request = new Subject<{ bookmarked: boolean }>();
+      const toggleBookmark = vi.fn().mockReturnValue(request);
+      Object.assign(TestBed.inject(PostService), { toggleBookmark });
+      button().focus();
+      button().click();
+      button().click();
+      fixture.detectChanges();
+      expect(toggleBookmark).toHaveBeenCalledTimes(1);
+      expect(toggleBookmark).toHaveBeenCalledWith(2, true);
+      expect(button().getAttribute('aria-disabled')).toBe('true');
+      expect(button().getAttribute('aria-pressed')).toBe('false');
+      request.next({ bookmarked: true });
+      request.complete();
+      fixture.detectChanges();
+      expect(button().getAttribute('aria-pressed')).toBe('true');
+      expect(button()).toBe(document.activeElement);
+    });
+
+    for (const saved of [false, true]) {
+      it('keeps the previous state on failure and retries ' + (saved ? 'removal' : 'saving'), () => {
+        if (!saved) params.next({ slug: 'b' });
+        fixture.detectChanges();
+        const toggleBookmark = vi.fn().mockReturnValueOnce(throwError(() => new Error('offline')))
+          .mockReturnValue(of({ bookmarked: !saved }));
+        Object.assign(TestBed.inject(PostService), { toggleBookmark });
+        button().click();
+        fixture.detectChanges();
+        expect(button().getAttribute('aria-pressed')).toBe(String(saved));
+        expect(text()).toContain('Could not update your Reading List');
+        button().click();
+        fixture.detectChanges();
+        expect(button().getAttribute('aria-pressed')).toBe(String(!saved));
+        expect(text()).not.toContain('Could not update your Reading List');
+      });
+    }
+
+    it('rejects an unconfirmed response and allows a fresh attempt', () => {
+      const toggleBookmark = vi.fn().mockReturnValueOnce(of({})).mockReturnValue(of({ bookmarked: false }));
+      Object.assign(TestBed.inject(PostService), { toggleBookmark });
+      button().click();
+      fixture.detectChanges();
+      expect(component.isBookmarked).toBe(true);
+      expect(text()).toContain('Could not update your Reading List');
+      button().click();
+      expect(component.isBookmarked).toBe(false);
+    });
+
+    it('isolates pending writes and stale failures across story navigation', () => {
+      const request = new Subject();
+      const toggleBookmark = vi.fn().mockReturnValueOnce(request).mockReturnValue(of({ bookmarked: true }));
+      Object.assign(TestBed.inject(PostService), { toggleBookmark });
+      component.toggleBookmark();
+      params.next({ slug: 'b' });
+      component.toggleBookmark();
+      expect(component.isBookmarked).toBe(true);
+      params.next({ slug: 'a' });
+      component.toggleBookmark();
+      expect(toggleBookmark).toHaveBeenCalledTimes(2);
+      request.error(new Error('offline'));
+      fixture.detectChanges();
+      expect(text()).not.toContain('Could not update your Reading List');
+      expect(button().getAttribute('aria-disabled')).not.toBe('true');
+    });
+  });
+
   it('shows the story and its comments', () => {
     expect(text()).toContain('Alpha story');
     expect(component.comments.map(c => c.id)).toEqual([10]);
@@ -175,7 +252,7 @@ describe('PostDetailComponent navigation between stories', () => {
   it('applies completed actions while the same story stays open', () => {
     params.next({ slug: 'b' });
     const pending = startStoryActions();
-    pending.next(comment(21, 'On Beta'));
+    pending.next(Object.assign(comment(21, 'On Beta'), { bookmarked: true }));
     fixture.detectChanges();
 
     expect(text()).toContain('On Beta');
