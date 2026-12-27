@@ -30,6 +30,18 @@ describe('NewPostComponent', () => {
 
   afterEach(() => { vi.restoreAllMocks(); });
 
+  it('checks trimmed title code points before publishing without changing the draft', () => {
+    const add = vi.spyOn(TestBed.inject(PostService), 'addPost').mockReturnValue(new Subject<Post>());
+    const title = '🌙'.repeat(200);
+    component.newPost = { title: title + '!', label: component.communityList[0], content: 'Body' };
+    component.createNewPost();
+    expect(add).not.toHaveBeenCalled();
+    expect(component.newPost.title).toBe(title + '!');
+    component.newPost.title = '  ' + title + '  ';
+    component.createNewPost();
+    expect(add).toHaveBeenCalledWith(expect.objectContaining({ title }));
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
     expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/login']);

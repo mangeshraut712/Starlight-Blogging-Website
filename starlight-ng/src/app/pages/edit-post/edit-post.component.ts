@@ -6,6 +6,7 @@ import { Post } from 'src/app/models/post';
 import { AuthService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
 import { PostService } from 'src/app/services/post.service';
+import { checkStoryTitle } from 'src/app/utils/story-title';
 import { tinymceBaseUrl } from 'src/app/utils/app-url';
 
 function stripTags(value: string): string {
@@ -153,11 +154,17 @@ export class EditPostComponent implements OnInit {
     });
   }
 
+  get titleCheck() {
+    return checkStoryTitle(this.post.title);
+  }
+
   private validateForm(): boolean {
-    if (!this.post.title?.trim()) {
-      this.errorMessage = 'Please enter a title.';
+    const { error } = this.titleCheck;
+    if (error) {
+      this.errorMessage = error;
       return false;
     }
+
     if (!this.post.content?.trim()) {
       this.errorMessage = 'Please enter content.';
       return false;
