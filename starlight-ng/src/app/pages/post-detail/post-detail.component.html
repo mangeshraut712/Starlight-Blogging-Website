@@ -23,7 +23,6 @@
             <i class="bi" [class.bi-heart]="!isLiked" [class.bi-heart-fill]="isLiked"></i>
             <span>{{ post.likes || 0 }}</span>
           </button>
-          <span *ngIf="likes.failed.has(post)" role="alert">Could not update your like. Please try again.</span>
           <button type="button" class="action-btn" (click)="toggleBookmark()" [class.active]="isBookmarked" [attr.aria-pressed]="isBookmarked" *ngIf="isLoggedIn()">
             <i class="bi" [class.bi-bookmark]="!isBookmarked" [class.bi-bookmark-fill]="isBookmarked"></i>
             <span>{{ isBookmarked ? 'Saved' : 'Save' }}</span>
@@ -43,6 +42,7 @@
         <span *ngIf="shareFailed">Could not copy the link. Copy it from your browser’s address bar.</span>
         <span *ngIf="shareCopied" class="visually-hidden">Story link copied.</span>
       </div>
+      <span *ngIf="likes.failed.has(post)" role="alert">Could not update your like. Please try again.</span>
     </header>
 
     <div class="article-cover" *ngIf="post.cover_image">
