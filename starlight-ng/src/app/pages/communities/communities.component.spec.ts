@@ -53,9 +53,12 @@ describe('CommunitiesComponent', () => {
   it('retries once per attempt and restores real counts and filters', async () => {
     const root: HTMLElement = fixture.nativeElement;
     for (let i = 0; i < 2; i++) {
-      requests[i].error(new Error('Offline'));
+      const pending = requests.at(-1);
+      if (!pending) throw new Error('Expected a pending request');
+      pending.error(new Error('Offline'));
       fixture.detectChanges();
-      const retry = root.querySelector('button')!;
+      const retry = root.querySelector('button');
+      if (!retry) throw new Error('Expected a retry button');
       retry.click();
       retry.click();
       fixture.detectChanges();
