@@ -44,13 +44,14 @@ describe('PostCartComponent', () => {
       expect(component.editError).toContain('1,000');
     });
 
-    it('keeps the reply draft and explains the comment length limit', () => {
+    it.each(['x'.repeat(1001), 'x'.repeat(996) + '&'])('keeps a rejected reply and explains the formatted limit (%#)', (draft) => {
       Object.assign(TestBed.inject(PostService), {
         commentPost: () => throwError(() => ({ status: 400, error: { error: 'Comment is too long' } })),
       });
-      component.newComment.body = 'x'.repeat(1001);
+      component.newComment.body = draft;
       component.submitComment();
-      expect(component.newComment.body).toHaveLength(1001);
+      expect(component.newComment.body).toBe(draft);
+      expect(component.replyError).toContain('&');
       expect(component.replyError).toContain('1,000');
     });
 
