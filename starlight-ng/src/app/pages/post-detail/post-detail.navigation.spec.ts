@@ -87,6 +87,54 @@ describe('PostDetailComponent navigation between stories', () => {
       fixture.detectChanges();
     });
 
+    it('keeps a save alive on teardown and shares its result on remount', () => {
+      params.next({ slug: 'b' });
+      const request = new Subject<{ bookmarked: boolean }>();
+      const toggleBookmark = vi.fn().mockReturnValue(request);
+      Object.assign(TestBed.inject(PostService), { toggleBookmark });
+      component.toggleBookmark();
+      fixture.destroy();
+      expect(request.observed).toBe(true);
+      fixture = TestBed.createComponent(PostDetailComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+      component.toggleBookmark();
+      expect(toggleBookmark).toHaveBeenCalledTimes(1);
+      request.next({ bookmarked: true });
+      expect(component.isBookmarked).toBe(true);
+      expect(component.bookmarkPending).toBe(false);
+    });
+
+    it('does not share a pending removal with a different reader', () => {
+      const auth = TestBed.inject(AuthService);
+      Object.assign(auth, { getUid: () => 'first' });
+      const request = new Subject<{ bookmarked: boolean }>();
+      Object.assign(TestBed.inject(PostService), { toggleBookmark: () => request });
+      component.toggleBookmark();
+      params.next({ slug: 'b' });
+      Object.assign(auth, { getUid: () => 'second' });
+      params.next({ slug: 'a' });
+      expect(component.bookmarkPending).toBe(false);
+      request.next({ bookmarked: false });
+      expect(component.isBookmarked).toBe(true);
+    });
+
+    for (const delayed of [true, false]) {
+      it('honors a confirmed removal on return with delayed read ' + delayed, () => {
+        const request = new Subject<{ bookmarked: boolean }>();
+        Object.assign(TestBed.inject(PostService), { toggleBookmark: () => request });
+        component.toggleBookmark();
+        params.next({ slug: 'b' });
+        const read = new Subject<Post>();
+        if (delayed) posts.set('a', () => read);
+        params.next({ slug: 'a' });
+        request.next({ bookmarked: false });
+        read.next(story(1, 'Alpha story', { is_bookmarked: true }));
+        expect(component.isBookmarked).toBe(false);
+        expect(component.bookmarkPending).toBe(false);
+      });
+    }
+
     it('keeps a single pending save and uses the confirmed state', () => {
       params.next({ slug: 'b' });
       fixture.detectChanges();
