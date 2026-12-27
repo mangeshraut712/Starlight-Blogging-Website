@@ -262,6 +262,27 @@ describe('SearchComponent', () => {
     expect(component.canRetry).toBe(true);
   });
 
+  it('returns focus to the query when clearing a search removes the Clear button', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    params.next({ q: 'first', label: 'News' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const page = fixture.nativeElement as HTMLElement;
+    const clear = page.querySelector<HTMLButtonElement>('.btn-clear')!;
+    clear.focus();
+    clear.click();
+    expect(navigate).toHaveBeenCalledWith(['/search']);
+    params.next({});
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(page.querySelector('.btn-clear')).toBeNull();
+    const query = page.querySelector<HTMLInputElement>('#search-query')!;
+    expect(query.value).toBe('');
+    expect(document.activeElement).toBe(query);
+  });
+
   it('limits the query box to the API maximum', () => {
     const input = (fixture.nativeElement as HTMLElement).querySelector('#search-query');
     expect(input?.getAttribute('maxlength')).toBe('200');

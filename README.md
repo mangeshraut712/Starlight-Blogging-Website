@@ -44,7 +44,7 @@ Framed captures of the live app (current UI).
 - Slug-based article URLs (`/post/:slug`)
 - Paginated explore feed with sorting (newest, oldest, likes, alphabetical)
 - Author profiles (`/author/:username`) with follow support
-- Full-text search and community filtering
+- Full-text search and community filtering. Clear returns focus to the search box so you can type the next query immediately.
 - Bookmarks, reading progress bar, and story link copying with address bar instructions if clipboard access fails
 - RSS feed at `/api/feed/rss`
 
