@@ -271,6 +271,26 @@ describe('PostDetailComponent navigation between stories', () => {
       Object.assign(component.authService, { isLoggedIn: () => true });
     });
 
+    it('keeps both story like buttons in sync through a delayed response', () => {
+      const request = new Subject();
+      const likePost = vi.fn(() => request);
+      Object.assign(TestBed.inject(PostService), { likePost });
+      fixture.detectChanges();
+      const buttons = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('button[aria-disabled]'))
+        .filter(button => button.querySelector('.bi-heart'));
+      expect(buttons).toHaveLength(2);
+      buttons[1].click();
+      buttons[0].click();
+      fixture.detectChanges();
+      expect(likePost).toHaveBeenCalledTimes(1);
+      expect(buttons.map(b => b.getAttribute('aria-disabled'))).toEqual(['true', 'true']);
+      request.next({ success: 'liked', likes: 8 });
+      request.complete();
+      fixture.detectChanges();
+      expect(buttons.map(b => b.getAttribute('aria-disabled'))).toEqual(['false', 'false']);
+      expect(buttons.map(b => b.getAttribute('aria-pressed'))).toEqual(['true', 'true']);
+    });
+
     it('uses the confirmed state and count even when another tab already liked the story', () => {
       Object.assign(TestBed.inject(PostService), { likePost: () => of({ success: 'unliked', likes: 7 }) });
       component.toggleLike();
