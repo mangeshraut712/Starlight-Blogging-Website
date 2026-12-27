@@ -79,7 +79,6 @@
             <app-post-cart
               [currentPost]="cpost"
               *ngFor="let cpost of posts; trackBy: trackByPost"
-              (postDeleted)="onPostDeleted($event)"
               class="post-card-wrapper">
             </app-post-cart>
           </div>

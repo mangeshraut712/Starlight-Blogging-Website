@@ -14,6 +14,32 @@ async function login(app:any,screen:any,browser:any){
  await screen.getByRole('button',{name:'Sign In',exact:true}).click();
  await expect(browser).toHaveURL('/explore');
 }
+test('confirmed deletions remove the last card from search, community and bookmarks', async ({ app, browser, screen }) => {
+  await localOnly(browser);
+  await login(app, screen, browser);
+  // Leave the shared local story intact for the other journeys.
+  await browser.route('**/api/delete-post/1', route => route.fulfill({ status: 200, json: 'Post was deleted' }));
+  for (const [path, empty] of [
+    ['/search?q=astronomy', 'No posts found'],
+    ['/community/Science', 'No posts in this community yet.'],
+    ['/bookmarks', 'No saved stories yet'],
+  ]) {
+    if (path === '/bookmarks') {
+      // Keep this test independent of the suite's separate save/reload journey.
+      await browser.route('**/api/bookmarks', route => route.fulfill({
+        status: 200,
+        json: [{ id: 1, author_id: 1, title: 'Synthetic astronomy story', label: 'Science' }],
+      }));
+    }
+    await app.open(path);
+    await screen.getByRole('button', { name: 'Delete post', exact: true }).click();
+    await screen.getByRole('button', { name: 'Yes', exact: true }).click();
+    await expect(browser.locator('app-post-cart')).toHaveCount(0);
+    await expect(screen.getByText(empty, { exact: false })).toBeVisible();
+    if (path.startsWith('/search')) await expect(browser.locator('.results-count')).toContainText('Found 0 results');
+  }
+});
+
 test('search returns the seeded published article and no-result state',async({app,browser,screen})=>{
  await localOnly(browser);await app.open('/search');
  await screen.getByPlaceholder('Search posts, authors, topics...').fill('astronomy');

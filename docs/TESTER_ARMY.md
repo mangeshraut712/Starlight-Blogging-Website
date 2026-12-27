@@ -34,6 +34,7 @@ The Python setup script installs the existing pinned backend dependencies, exclu
 | Profile and logout | Name changes survive reload; logout removes server session and protected bookmark API denies access |
 | Development recovery | Real local development reset token, new password login; no email service invoked |
 | Reduced motion | Actual Chromium media emulation at both widths; cards remain opaque/readable, animation duration reduced, no overflow |
+| Confirmed deletion | Search, community and Reading List remove the final card and show the empty state. The tests simulate the deletion response and seed the Reading List response separately to keep the shared story intact. |
 | Edit failure | A delayed failed update locks title and body only while pending. The editor retains the submitted text for retry. |
 
 The reduced-motion journey uses a separately owned Playwright browser within the official e2e test because the SDK's web engine does not expose media emulation. It closes that browser and its contexts in `finally`. The other journeys use the SDK browser fixture directly. All steps are deterministic, and the report records zero model calls/tokens.

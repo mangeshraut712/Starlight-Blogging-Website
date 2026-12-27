@@ -25,7 +25,18 @@ export class CommunityLabelComponent implements OnInit {
     private postService: PostService
   ) {}
 
+  private onPostDeleted(id: number): void {
+    if (this.isLoading) {
+      this.retry$.next();
+      return;
+    }
+    this.posts = this.posts.filter(post => post.id !== id);
+  }
+
   ngOnInit(): void {
+    this.postService.deletedPost$.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(id => this.onPostDeleted(id));
+
     // switchMap cancels the request for a community the reader already left, and a
     // retry re-runs the current community through the same pipeline.
     merge(

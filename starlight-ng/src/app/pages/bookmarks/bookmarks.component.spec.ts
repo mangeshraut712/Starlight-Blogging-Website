@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
-import { of, Subject } from 'rxjs';
+import { EMPTY, of, Subject } from 'rxjs';
 import { Post } from 'src/app/models/post';
 import { AuthService } from 'src/app/services/auth.service';
 import { PostService } from 'src/app/services/post.service';
@@ -17,7 +17,7 @@ describe('BookmarksComponent', () => {
       declarations: [BookmarksComponent],
       providers: [
         { provide: AuthService, useValue: { isLoggedIn: () => true } },
-        { provide: PostService, useValue: { getBookmarks } }
+        { provide: PostService, useValue: { deletedPost$: EMPTY, getBookmarks } }
       ],
       schemas: [NO_ERRORS_SCHEMA]
     }).compileComponents();

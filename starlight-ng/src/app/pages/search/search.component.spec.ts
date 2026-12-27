@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, EMPTY, Observable, Subject, of, throwError } from 'rxjs';
 
 import { SearchComponent } from './search.component';
 import { PostService } from 'src/app/services/post.service';
@@ -40,6 +40,7 @@ describe('SearchComponent', () => {
         {
           provide: PostService,
           useValue: {
+            deletedPost$: EMPTY,
             searchPosts: (q: string, label?: string) => {
               calls.push([q, label]);
               return reply();
