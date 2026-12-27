@@ -25,6 +25,38 @@ describe('HomepageComponent', () => {
     for (const story of component.stories) localStorage.removeItem(`${savedKey}.${story.id}`);
   });
 
+  it('keeps keyboard removals on the next book, then the previous book, then Browse', () => {
+    for (const item of component.stories) component.toggleSave(item);
+    component.savedOnly = true;
+    fixture.detectChanges();
+    const books: NodeListOf<HTMLButtonElement> = fixture.nativeElement.querySelectorAll('.shelf .book');
+    const remove: NodeListOf<HTMLButtonElement> = fixture.nativeElement.querySelectorAll('.shelf .icon-save');
+    for (const index of [1, 2, 0]) {
+      remove[index].focus();
+      remove[index].click();
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(index === 1 ? books[2] : index === 2 ? books[0] :
+        fixture.nativeElement.querySelector('.shelf .empty button'));
+    }
+  });
+
+  it('only repairs focus if a storage change removes the focused book', () => {
+    const [first, second] = component.stories;
+    component.toggleSave(first);
+    component.toggleSave(second);
+    component.savedOnly = true;
+    fixture.detectChanges();
+    const book = fixture.nativeElement.querySelector('.shelf .book');
+    book.focus();
+    for (const item of [second, first]) {
+      const key = `${savedKey}.${item.id}`;
+      localStorage.setItem(key, 'false');
+      window.dispatchEvent(new StorageEvent('storage', { key }));
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(item === second ? book : fixture.nativeElement.querySelector('.shelf .empty button'));
+    }
+  });
+
   it('renders the selected book before the dialog takes focus', () => {
     const reader: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
     let titleAtOpen = '';
