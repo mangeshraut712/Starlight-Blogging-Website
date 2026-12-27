@@ -291,6 +291,22 @@ describe('PostDetailComponent navigation between stories', () => {
       expect(buttons.map(b => b.getAttribute('aria-pressed'))).toEqual(['true', 'true']);
     });
 
+    it('blocks a second toggle while a previous visit is still saving', () => {
+      const request = new Subject();
+      const likePost = vi.fn(() => request);
+      Object.assign(TestBed.inject(PostService), { likePost });
+      component.toggleLike();
+      params.next({ slug: 'a' });
+      params.next({ slug: 'b' });
+      component.toggleLike();
+      expect(likePost).toHaveBeenCalledTimes(1);
+      request.next({ success: 'liked', likes: 8 });
+      request.complete();
+      expect(component.isLiked).toBe(false);
+      component.toggleLike();
+      expect(likePost).toHaveBeenCalledTimes(2);
+    });
+
     it('uses the confirmed state and count even when another tab already liked the story', () => {
       Object.assign(TestBed.inject(PostService), { likePost: () => of({ success: 'unliked', likes: 7 }) });
       component.toggleLike();

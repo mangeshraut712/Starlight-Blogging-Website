@@ -29,7 +29,7 @@
 
   <div class="card-footer">
     <div class="card-stats">
-      <button type="button" class="stat-btn" [attr.aria-disabled]="likes.pending.has(currentPost)" (click)="toggleLike(); $event.preventDefault()" [class.active]="isLiked" [attr.aria-label]="isLiked ? 'Unlike post' : 'Like post'">
+      <button type="button" class="stat-btn" [attr.aria-disabled]="likes.isPending(currentPost)" (click)="toggleLike(); $event.preventDefault()" [class.active]="isLiked" [attr.aria-label]="isLiked ? 'Unlike post' : 'Like post'">
         <i class="bi" [class.bi-heart]="!isLiked" [class.bi-heart-fill]="isLiked"></i>
         {{ currentPost.likes || 0 }}
       </button>

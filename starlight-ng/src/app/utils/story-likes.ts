@@ -3,15 +3,20 @@ import { Post } from '../models/post';
 import { PostService } from '../services/post.service';
 
 export class StoryLikes {
-  // Scope pending writes and failures to the rendered story, even across navigation.
-  readonly pending = new WeakSet<Post>();
+  // Block repeat writes across visits, but keep errors on the original view.
+  private readonly pending = new Set<number>();
   readonly failed = new WeakSet<Post>();
 
+  isPending(post: Post): boolean {
+    return !!post.id && this.pending.has(post.id);
+  }
+
   toggle(post: Post, service: PostService): void {
-    if (!post.id || this.pending.has(post)) return;
-    this.pending.add(post);
+    const id = post.id;
+    if (!id || this.pending.has(id)) return;
+    this.pending.add(id);
     this.failed.delete(post);
-    service.likePost(post.id).pipe(finalize(() => this.pending.delete(post))).subscribe({
+    service.likePost(id).pipe(finalize(() => this.pending.delete(id))).subscribe({
       next: ({ success, likes }) => {
         const liked = success === 'liked';
         // Older API deployments only return the action.
