@@ -20,7 +20,8 @@ export class CommunitiesComponent {
   communities: CommunityWithStats[] = [];
   sortOption: string = 'alphabetical';
   filterOption: string = 'all';
-  isLoading: boolean = true;
+  isLoading = false;
+  statsUnavailable = false;
 
   constructor(
     private dataService: DataService,
@@ -30,9 +31,11 @@ export class CommunitiesComponent {
   }
 
   loadCommunities() {
+    if (this.isLoading) return;
     this.isLoading = true;
     this.postService.getAllPosts().subscribe(
       (posts: Post[]) => {
+        this.statsUnavailable = false;
         // Count posts per community and get latest dates
         const communityStats = new Map<string, CommunityWithStats>();
 
@@ -61,9 +64,9 @@ export class CommunitiesComponent {
         this.sortCommunities();
         this.isLoading = false;
       },
-      (error) => {
-        console.error('Error loading posts for communities:', error);
-        // Fallback to basic list
+      () => {
+        this.statsUnavailable = true;
+        // Keep the topic directory usable without treating unknown counts as zero.
         this.communities = this.dataService.communityList.map((name): CommunityWithStats => ({
           name,
           postCount: 0,
@@ -106,6 +109,7 @@ export class CommunitiesComponent {
   }
 
   getFilteredCommunities(): CommunityWithStats[] {
+    if (this.statsUnavailable) return this.communities;
     switch (this.filterOption) {
       case 'with_posts':
         return this.communities.filter(c => c.postCount > 0);
