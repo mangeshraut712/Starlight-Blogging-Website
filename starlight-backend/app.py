@@ -612,7 +612,7 @@ def like_post(post_id):
         db.session.flush()
         post.likes = Like.query.filter_by(post_id=post_id).count()
         db.session.commit()
-        return jsonify({'success': 'unliked'})
+        return jsonify({'success': 'unliked', 'likes': post.likes})
 
     try:
         db.session.add(Like(post_id=post_id, user_id=user_id))
@@ -621,9 +621,9 @@ def like_post(post_id):
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
-        return jsonify({'success': 'liked'})
+        return jsonify({'success': 'liked', 'likes': post.likes})
 
-    return jsonify({'success': 'liked'})
+    return jsonify({'success': 'liked', 'likes': post.likes})
 
 
 @app.route('/api/posts/<int:post_id>/likes', methods=['GET'])

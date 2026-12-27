@@ -515,6 +515,7 @@ def test_post_like_toggle_and_get_likes(client):
     like_res1 = client.post(f'/api/posts/{post_id}/like')
     assert like_res1.status_code == 200
     assert like_res1.get_json()['success'] == 'liked'
+    assert like_res1.get_json()['likes'] == 1
 
     # Check post likes count
     p1 = client.get(f'/api/posts/{post_id}').get_json()
@@ -529,6 +530,7 @@ def test_post_like_toggle_and_get_likes(client):
     like_res2 = client.post(f'/api/posts/{post_id}/like')
     assert like_res2.status_code == 200
     assert like_res2.get_json()['success'] == 'unliked'
+    assert like_res2.get_json()['likes'] == 0
 
     p2 = client.get(f'/api/posts/{post_id}').get_json()
     assert p2['likes'] == 0

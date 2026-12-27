@@ -19,10 +19,11 @@
           </div>
         </button>
         <div class="article-actions">
-          <button type="button" class="action-btn" (click)="toggleLike()" [class.active]="isLiked" [attr.aria-pressed]="isLiked">
+          <button type="button" class="action-btn" [attr.aria-disabled]="likes.pending.has(post)" (click)="toggleLike()" [class.active]="isLiked" [attr.aria-pressed]="isLiked">
             <i class="bi" [class.bi-heart]="!isLiked" [class.bi-heart-fill]="isLiked"></i>
             <span>{{ post.likes || 0 }}</span>
           </button>
+          <span *ngIf="likes.failed.has(post)" role="alert">Could not update your like. Please try again.</span>
           <button type="button" class="action-btn" (click)="toggleBookmark()" [class.active]="isBookmarked" [attr.aria-pressed]="isBookmarked" *ngIf="isLoggedIn()">
             <i class="bi" [class.bi-bookmark]="!isBookmarked" [class.bi-bookmark-fill]="isBookmarked"></i>
             <span>{{ isBookmarked ? 'Saved' : 'Save' }}</span>
@@ -52,7 +53,7 @@
 
     <footer class="article-footer">
       <div class="engagement-bar">
-        <button type="button" class="engage-btn" (click)="toggleLike()" [class.active]="isLiked">
+        <button type="button" class="engage-btn" [attr.aria-disabled]="likes.pending.has(post)" (click)="toggleLike()" [class.active]="isLiked">
           <i class="bi" [class.bi-heart]="!isLiked" [class.bi-heart-fill]="isLiked"></i>
           {{ post.likes || 0 }} {{ (post.likes || 0) === 1 ? 'Like' : 'Likes' }}
         </button>

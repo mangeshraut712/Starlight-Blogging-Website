@@ -3,7 +3,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
-import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, map, Observable, Subject, of, throwError } from 'rxjs';
 
 import { PostDetailComponent } from './post-detail.component';
 import { PostService } from 'src/app/services/post.service';
@@ -130,7 +130,7 @@ describe('PostDetailComponent navigation between stories', () => {
     const pending = new Subject<Comment>();
     Object.assign(TestBed.inject(AuthService), { isLoggedIn: () => true });
     Object.assign(TestBed.inject(PostService), {
-      likePost: () => pending,
+      likePost: () => pending.pipe(map(() => ({ success: 'liked' }))),
       toggleBookmark: () => pending,
       commentPost: () => pending,
     });
@@ -262,6 +262,37 @@ describe('PostDetailComponent navigation between stories', () => {
       expect(component.shareCopied).toBe(true);
       vi.advanceTimersByTime(1500);
       expect(component.shareCopied).toBe(false);
+    });
+  });
+
+  describe('story likes', () => {
+    beforeEach(() => {
+      params.next({ slug: 'b' });
+      Object.assign(component.authService, { isLoggedIn: () => true });
+    });
+
+    it('uses the confirmed state and count even when another tab already liked the story', () => {
+      Object.assign(TestBed.inject(PostService), { likePost: () => of({ success: 'unliked', likes: 7 }) });
+      component.toggleLike();
+      expect(component.isLiked).toBe(false);
+      expect(component.post.likes).toBe(7);
+    });
+
+    it('ignores repeated activation until the server responds and permits retry after failure', () => {
+      const pending = new Subject();
+      const likePost = vi.fn().mockReturnValueOnce(pending).mockReturnValue(of({ success: 'liked', likes: 3 }));
+      Object.assign(TestBed.inject(PostService), { likePost });
+      component.toggleLike();
+      component.toggleLike();
+      expect(likePost).toHaveBeenCalledTimes(1);
+      pending.error(new Error('offline'));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Could not update');
+      component.toggleLike();
+      fixture.detectChanges();
+      expect(component.isLiked).toBe(true);
+      expect(component.post.likes).toBe(3);
+      expect(fixture.nativeElement.textContent).not.toContain('Could not update');
     });
   });
 });

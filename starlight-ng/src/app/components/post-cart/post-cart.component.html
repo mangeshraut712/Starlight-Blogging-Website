@@ -29,10 +29,11 @@
 
   <div class="card-footer">
     <div class="card-stats">
-      <button type="button" class="stat-btn" (click)="toggleLike(); $event.preventDefault()" [class.active]="isLiked" [attr.aria-label]="isLiked ? 'Unlike post' : 'Like post'">
+      <button type="button" class="stat-btn" [attr.aria-disabled]="likes.pending.has(currentPost)" (click)="toggleLike(); $event.preventDefault()" [class.active]="isLiked" [attr.aria-label]="isLiked ? 'Unlike post' : 'Like post'">
         <i class="bi" [class.bi-heart]="!isLiked" [class.bi-heart-fill]="isLiked"></i>
         {{ currentPost.likes || 0 }}
       </button>
+      <span *ngIf="likes.failed.has(currentPost)" role="alert">Could not update your like. Please try again.</span>
       <button type="button" class="stat-btn" (click)="showComments(); $event.preventDefault()" [attr.aria-expanded]="seeComments" aria-label="Show comments">
         <i class="bi bi-chat"></i> {{ displayCommentCount }}
       </button>

@@ -67,7 +67,7 @@ export class PostService {
   }
 
   likePost(postId: number) {
-    return this.http.post(`${this.BASE_URL}/api/posts/${postId}/like`, {}, httpOptions);
+    return this.http.post<{ success: 'liked' | 'unliked'; likes?: number }>(`${this.BASE_URL}/api/posts/${postId}/like`, {}, httpOptions);
   }
 
   getPostLikes(postId: number): Observable<Like[]> {

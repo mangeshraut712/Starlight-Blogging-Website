@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from 
 import { MatDialog } from '@angular/material/dialog';
 import { PopUpComponent } from '../pop-up/pop-up.component';
 import { Router } from '@angular/router';
+import { StoryLikes } from 'src/app/utils/story-likes';
 import { Post } from 'src/app/models/post';
 import { Comment } from 'src/app/models/comment';
 import { PostService } from 'src/app/services/post.service';
@@ -31,7 +32,8 @@ export class PostCartComponent {
   @Input() currentPost: Post;
   @Output() postDeleted = new EventEmitter<number>();
 
-  isLiked = false;
+  readonly likes = new StoryLikes();
+  get isLiked(): boolean { return !!this.currentPost?.is_liked; }
   seeComments = false;
   comments: Comment[] = [];
   newComment: Comment;
@@ -51,10 +53,6 @@ export class PostCartComponent {
     this.comments = [];
     this.newComment = new Comment();
     this.currentPost = new Post();
-  }
-
-  ngOnInit(): void {
-    this.isLiked = !!this.currentPost?.is_liked;
   }
 
   get displayCommentCount(): number {
@@ -128,12 +126,7 @@ export class PostCartComponent {
       this.router.navigate(['/login']);
       return;
     }
-    this.postService.likePost(this.currentPost.id!).subscribe({
-      next: () => {
-        this.isLiked = !this.isLiked;
-        this.currentPost.likes = (this.currentPost.likes || 0) + (this.isLiked ? 1 : -1);
-      }
-    });
+    this.likes.toggle(this.currentPost, this.postService);
   }
 
   async sharePost(): Promise<void> {

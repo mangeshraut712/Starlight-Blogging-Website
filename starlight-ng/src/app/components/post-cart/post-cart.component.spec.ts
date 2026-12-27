@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { MatDialogModule } from '@angular/material/dialog';
 
 import { PostCartComponent } from './post-cart.component';
@@ -114,6 +114,38 @@ describe('PostCartComponent', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('.alert-success')).toBeNull();
       expect(fixture.nativeElement.querySelector('[role=alert].alert-danger')?.textContent).toContain('Could not copy');
+    });
+  });
+
+  describe('story likes', () => {
+    beforeEach(() => {
+      component.currentPost.id = 7;
+      Object.assign(component.authService, { isLoggedIn: () => true });
+    });
+
+    it('uses the saved state and count even if another tab already liked the story', () => {
+      const http = TestBed.inject(HttpTestingController);
+      component.toggleLike();
+      http.expectOne(req => req.url.endsWith('/posts/7/like')).flush({ success: 'unliked', likes: 7 });
+      expect(component.isLiked).toBe(false);
+      expect(component.currentPost.likes).toBe(7);
+      http.verify();
+    });
+
+    it('sends one request at a time and permits retry after failure', () => {
+      const http = TestBed.inject(HttpTestingController);
+      component.toggleLike();
+      component.toggleLike();
+      http.expectOne(req => req.url.endsWith('/posts/7/like')).flush({}, { status: 503, statusText: 'Offline' });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Could not update');
+      component.toggleLike();
+      http.expectOne(req => req.url.endsWith('/posts/7/like')).flush({ success: 'liked', likes: 3 });
+      fixture.detectChanges();
+      expect(component.isLiked).toBe(true);
+      expect(component.currentPost.likes).toBe(3);
+      expect(fixture.nativeElement.textContent).not.toContain('Could not update');
+      http.verify();
     });
   });
 });
