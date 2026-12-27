@@ -126,6 +126,47 @@ describe('PostDetailComponent navigation between stories', () => {
     expect(component.comments).toEqual([]);
   });
 
+  it('retains a new draft and the submitted response when the initial list arrives late', () => {
+    const list = new Subject<Comment[]>();
+    comments.set(2, () => list);
+    params.next({ slug: 'b' });
+    const pending = new Subject<Comment>();
+    const post = vi.fn(() => pending);
+    Object.assign(TestBed.inject(AuthService), { isLoggedIn: () => true });
+    Object.assign(TestBed.inject(PostService), { commentPost: post });
+    component.newComment = 'Submitted';
+    component.submitComment();
+    component.submitComment();
+    component.newComment = 'Next response';
+    pending.next(comment(21, 'Submitted'));
+    list.next([comment(20, 'Older')]);
+    expect(component.comments.map(row => row.id)).toEqual([21, 20]);
+    expect(component.newComment).toBe('Next response');
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a failed response and retries without duplicating a late list entry', () => {
+    const list = new Subject<Comment[]>();
+    comments.set(2, () => list);
+    params.next({ slug: 'b' });
+    const pending = new Subject<Comment>();
+    const post = vi.fn().mockReturnValueOnce(throwError(() => new Error())).mockReturnValue(pending);
+    Object.assign(TestBed.inject(AuthService), { isLoggedIn: () => true });
+    Object.assign(TestBed.inject(PostService), { commentPost: post });
+    component.newComment = 'Draft';
+    component.submitComment();
+    fixture.detectChanges();
+    expect(text()).toContain('Could not post');
+    expect(component.newComment).toBe('Draft');
+    component.submitComment();
+    list.next([comment(21, 'Draft')]);
+    pending.next(comment(21, 'Draft'));
+    fixture.detectChanges();
+    expect(text()).not.toContain('Could not post');
+    expect(component.comments.map(row => row.id)).toEqual([21]);
+    expect(component.newComment).toBe('');
+  });
+
   function startStoryActions() {
     const pending = new Subject<Comment>();
     Object.assign(TestBed.inject(AuthService), { isLoggedIn: () => true });
