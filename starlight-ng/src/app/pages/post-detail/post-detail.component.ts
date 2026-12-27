@@ -1,3 +1,4 @@
+import { commentErrorMessage } from 'src/app/utils/comment-error';
 import { afterNextRender, ChangeDetectorRef, Injector, Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -190,10 +191,10 @@ export class PostDetailComponent implements OnInit, OnDestroy {
         if (!this.comments.some(row => row.id === comment.id)) this.comments.unshift(comment);
         if (this.newComment === draft) this.newComment = '';
       },
-      error: () => {
+      error: error => {
         if (version !== this.storyVersion) return;
         this.postingComment = false;
-        this.commentError = 'Could not post your response. Please try again.';
+        this.commentError = commentErrorMessage(error, 'Could not post your response. Please try again.');
       }
     });
   }

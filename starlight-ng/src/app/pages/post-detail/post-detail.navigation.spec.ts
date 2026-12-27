@@ -126,6 +126,17 @@ describe('PostDetailComponent navigation between stories', () => {
     expect(component.comments).toEqual([]);
   });
 
+  it('keeps the story draft and explains the comment length limit', () => {
+    Object.assign(TestBed.inject(AuthService), { isLoggedIn: () => true });
+    Object.assign(TestBed.inject(PostService), {
+      commentPost: () => throwError(() => ({ status: 400, error: { error: 'Comment is too long' } })),
+    });
+    component.newComment = 'x'.repeat(1001);
+    component.submitComment();
+    expect(component.newComment).toHaveLength(1001);
+    expect(component.commentError).toContain('1,000');
+  });
+
   it('retains a new draft and the submitted response when the initial list arrives late', () => {
     const list = new Subject<Comment[]>();
     comments.set(2, () => list);

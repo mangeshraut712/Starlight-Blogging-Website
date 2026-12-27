@@ -33,6 +33,27 @@ describe('PostCartComponent', () => {
       vi.spyOn(component.authService, 'isLoggedIn').mockReturnValue(true);
     });
 
+    it('keeps the edit draft and explains the comment length limit', () => {
+      component.editComment({ id: 9, body: 'old' });
+      Object.assign(TestBed.inject(PostService), {
+        updateComment: () => throwError(() => ({ status: 400, error: { error: 'Comment is too long' } })),
+      });
+      component.editingCommentText = 'x'.repeat(1001);
+      component.saveCommentEdit({ id: 9 });
+      expect(component.editingCommentText).toHaveLength(1001);
+      expect(component.editError).toContain('1,000');
+    });
+
+    it('keeps the reply draft and explains the comment length limit', () => {
+      Object.assign(TestBed.inject(PostService), {
+        commentPost: () => throwError(() => ({ status: 400, error: { error: 'Comment is too long' } })),
+      });
+      component.newComment.body = 'x'.repeat(1001);
+      component.submitComment();
+      expect(component.newComment.body).toHaveLength(1001);
+      expect(component.replyError).toContain('1,000');
+    });
+
     it('posts once and keeps a newer reply when the response arrives', () => {
       const result = new Subject<Comment>();
       const post = vi.spyOn(TestBed.inject(PostService), 'commentPost').mockReturnValue(result);

@@ -1,3 +1,4 @@
+import { commentErrorMessage } from 'src/app/utils/comment-error';
 import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { PopUpComponent } from '../pop-up/pop-up.component';
@@ -141,9 +142,9 @@ export class PostCartComponent {
         this.comments.unshift(comment);
         if (this.newComment.body === draft) this.newComment.body = '';
       },
-      error: () => {
+      error: error => {
         this.postingComment = false;
-        this.replyError = 'Could not post your response. Please try again.';
+        this.replyError = commentErrorMessage(error, 'Could not post your response. Please try again.');
       }
     });
   }
@@ -215,9 +216,9 @@ export class PostCartComponent {
         if (idx !== -1) this.comments[idx] = updated as Comment;
         if (session === this.editSession && draft === this.editingCommentText) this.cancelEdit();
       },
-      error: () => {
+      error: error => {
         this.savingCommentId = null;
-        if (session === this.editSession) this.editError = 'Could not save your edit. Please try again.';
+        if (session === this.editSession) this.editError = commentErrorMessage(error, 'Could not save your edit. Please try again.');
       }
     });
   }
