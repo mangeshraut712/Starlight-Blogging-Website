@@ -114,6 +114,43 @@ describe('AuthorProfileComponent', () => {
     fixture.detectChanges();
     expect(component.isLoading).toBe(false);
     expect(text()).toContain('Ada Writer');
+    expect(text()).not.toContain('No published stories yet.');
+    expect(text()).toContain("Couldn't load stories.");
+    const requested: number[] = [];
+    const retry = new Subject<PostsPage>();
+    users.getAuthorPosts = (_name, n = 1) => {
+      requested.push(n);
+      return n === 1 ? retry : of({ ...page('Recovered', 'Another story'), page: 2 });
+    };
+    const button = fixture.nativeElement.querySelector('.btn-load-more') as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+    expect(button.disabled).toBe(true);
+    expect(text()).not.toContain('No published stories yet.');
+    retry.next({ ...page('Recovered'), has_more: true });
+    fixture.detectChanges();
+    expect(text()).toContain('Recovered');
+    button.click();
+    fixture.detectChanges();
+    expect(requested).toEqual([1, 2]);
+    expect(text()).toContain('Another story');
+  });
+
+  it('drops an outstanding first-page retry when visiting an author with no stories', () => {
+    const retry = new Subject<PostsPage>();
+    users.getAuthorPosts = () => throwError(() => new Error('down'));
+    authors['ada'].next(author(1, 'ada', 'Ada'));
+    fixture.detectChanges();
+    users.getAuthorPosts = () => retry;
+    fixture.nativeElement.querySelector('.btn-load-more').click();
+    params.next({ username: 'bob' });
+    users.getAuthorPosts = () => of(page());
+    authors['bob'].next(author(2, 'bob', 'Bob'));
+    retry.next(page('Old story'));
+    fixture.detectChanges();
+    expect(text()).toContain('Bob Writer');
+    expect(text()).not.toContain('Old story');
+    expect(fixture.nativeElement.querySelector('.btn-load-more')).toBeNull();
     expect(text()).toContain('No published stories yet.');
   });
 
