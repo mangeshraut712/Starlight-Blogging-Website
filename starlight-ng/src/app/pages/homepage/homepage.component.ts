@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { Post } from 'src/app/models/post';
 import { PostService } from 'src/app/services/post.service';
@@ -34,6 +34,7 @@ export class HomepageComponent implements OnInit {
   savedOnly = false;
   sessionOnly = false;
   largePrint = false;
+  @ViewChild('collectionShelf') private collectionShelf?: ElementRef<HTMLElement>;
   private readerOpener: Element | null = null;
 
   constructor(
@@ -108,6 +109,7 @@ export class HomepageComponent implements OnInit {
   onStorage(event: StorageEvent): void {
     if (event.key === null || event.key === savedKey || event.key.startsWith(`${savedKey}.`)) {
       this.refreshSaved();
+      this.keepShelfFocus();
     }
   }
 
@@ -141,6 +143,26 @@ export class HomepageComponent implements OnInit {
       this.unsavedChanges.set(item.id, saving);
       this.sessionOnly = true;
     }
+    this.keepShelfFocus();
+  }
+
+  private keepShelfFocus(): void {
+    const shelf = this.collectionShelf?.nativeElement;
+    if (!this.savedOnly || !shelf) return;
+    const doc = shelf.ownerDocument;
+    const focused = doc.activeElement;
+    const row = focused?.closest('article');
+    if (!focused || !row || !shelf.contains(row)) return;
+
+    // The old row still has focus until Angular renders the updated saved list.
+    const index = Array.from(shelf.querySelectorAll('article')).indexOf(row);
+    this.changeDetector.detectChanges();
+    if (focused.isConnected || doc.activeElement !== doc.body) return;
+
+    // Land on a title rather than another Remove button when a key repeats.
+    const books = shelf.querySelectorAll<HTMLButtonElement>('.book');
+    const target = books[Math.min(index, books.length - 1)] ?? shelf.querySelector<HTMLButtonElement>('.empty button');
+    target?.focus();
   }
 
   startWriting(): void {
