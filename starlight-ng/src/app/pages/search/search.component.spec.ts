@@ -1,3 +1,4 @@
+import { By } from '@angular/platform-browser';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -268,19 +269,20 @@ describe('SearchComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const page = fixture.nativeElement as HTMLElement;
-    const clear = page.querySelector<HTMLButtonElement>('.btn-clear')!;
-    clear.focus();
-    clear.click();
+    const clear = fixture.debugElement.query(By.css('.btn-clear'));
+    if (!clear) throw new Error('Expected a clear button for an active query');
+    clear.nativeElement.focus();
+    clear.nativeElement.click();
     expect(navigate).toHaveBeenCalledWith(['/search']);
     params.next({});
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(page.querySelector('.btn-clear')).toBeNull();
-    const query = page.querySelector<HTMLInputElement>('#search-query')!;
-    expect(query.value).toBe('');
-    expect(document.activeElement).toBe(query);
+    expect(fixture.debugElement.query(By.css('.btn-clear'))).toBeNull();
+    const query = fixture.debugElement.query(By.css('#search-query'));
+    if (!query) throw new Error('Expected the search box to remain mounted');
+    expect(query.nativeElement.value).toBe('');
+    expect(document.activeElement).toBe(query.nativeElement);
   });
 
   it('limits the query box to the API maximum', () => {
