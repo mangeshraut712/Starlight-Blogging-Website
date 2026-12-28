@@ -64,7 +64,7 @@ export class PostService {
 
   deletePost(postId: number): Observable<unknown> {
     return this.http.delete(`${this.BASE_URL}/api/delete-post/${postId}`, httpOptions).pipe(
-      tap(() => this.deletions.next(postId))
+      tap(() => { this.deletions.next(postId); })
     );
   }
 

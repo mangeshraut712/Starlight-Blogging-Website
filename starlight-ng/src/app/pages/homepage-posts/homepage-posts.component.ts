@@ -37,7 +37,7 @@ export class HomepagePostsComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.postService.deletedPost$.pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(id => this.onPostDeleted(id));
+      .subscribe(id => { this.onPostDeleted(id); });
 
     this.route.data.subscribe(data => {
       this.isMyPostsRoute = data['onlyUserPosts'] === true;

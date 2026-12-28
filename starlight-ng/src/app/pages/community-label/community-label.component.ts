@@ -35,7 +35,7 @@ export class CommunityLabelComponent implements OnInit {
 
   ngOnInit(): void {
     this.postService.deletedPost$.pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(id => this.onPostDeleted(id));
+      .subscribe(id => { this.onPostDeleted(id); });
 
     // switchMap cancels the request for a community the reader already left, and a
     // retry re-runs the current community through the same pipeline.

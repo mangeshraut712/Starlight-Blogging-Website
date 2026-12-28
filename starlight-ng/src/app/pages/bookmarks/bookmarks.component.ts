@@ -36,7 +36,7 @@ export class BookmarksComponent implements OnInit {
 
   ngOnInit(): void {
     this.postService.deletedPost$.pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(id => this.onPostDeleted(id));
+      .subscribe(id => { this.onPostDeleted(id); });
 
     if (!this.authService.isLoggedIn()) {
       this.router.navigate(['/login']);
@@ -56,7 +56,7 @@ export class BookmarksComponent implements OnInit {
         this.changeDetector.markForCheck();
       })
     ).subscribe({
-      next: (posts) => { this.posts = posts.filter(post => !this.removedDuringLoad.has(post.id!)); },
+      next: (posts) => { this.posts = posts.filter(post => post.id == null || !this.removedDuringLoad.has(post.id)); },
       error: () => { this.loadFailed = true; }
     });
   }
