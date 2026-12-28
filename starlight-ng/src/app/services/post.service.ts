@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, Subject, tap } from 'rxjs';
 import { Post, PaginatedPosts } from '../models/post';
 import { Like } from '../models/like';
 import { Comment } from '../models/comment';
@@ -17,6 +17,9 @@ const httpOptions = {
 @Injectable({ providedIn: 'root' })
 export class PostService {
   private BASE_URL: string = getApiBaseUrl();
+
+  private readonly likeCounts = new Subject<{ id: number; likes: number }>();
+  readonly likeCount$ = this.likeCounts.asObservable();
 
   constructor(private http: HttpClient) {}
 
@@ -67,7 +70,11 @@ export class PostService {
   }
 
   likePost(postId: number) {
-    return this.http.post<{ success: 'liked' | 'unliked'; likes?: number }>(`${this.BASE_URL}/api/posts/${postId}/like`, {}, httpOptions);
+    return this.http.post<{ success: 'liked' | 'unliked'; likes?: number }>(`${this.BASE_URL}/api/posts/${postId}/like`, {}, httpOptions).pipe(
+      tap(({ likes }) => {
+        if (typeof likes === 'number') this.likeCounts.next({ id: postId, likes });
+      })
+    );
   }
 
   getPostLikes(postId: number): Observable<Like[]> {
