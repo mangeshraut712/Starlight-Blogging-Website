@@ -50,6 +50,25 @@ describe('CommunitiesComponent', () => {
     expect(root.querySelector<HTMLSelectElement>('#filterSelect')?.disabled).toBe(true);
   });
 
+  it('offers a working retry after malformed success responses', () => {
+    const root: HTMLElement = fixture.nativeElement;
+    for (const invalid of [{}, [null], [{ label: 'Art', created_at: 'invalid' }]]) {
+      requests[requests.length - 1].next(invalid as unknown as Post[]);
+      fixture.detectChanges();
+      expect(component.isLoading).toBe(false);
+      expect(root.querySelectorAll('a[href^="/community/"]')).toHaveLength(2);
+      const retry = root.querySelector<HTMLButtonElement>('.alert button');
+      if (!retry) throw new Error('Missing retry');
+      retry.click();
+      fixture.detectChanges();
+      expect(retry.disabled).toBe(true);
+    }
+    requests[3].next([]);
+    fixture.detectChanges();
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(component.isLoading).toBe(false);
+  });
+
   it('retries once per attempt and restores real counts and filters', async () => {
     const root: HTMLElement = fixture.nativeElement;
     for (let i = 0; i < 2; i++) {

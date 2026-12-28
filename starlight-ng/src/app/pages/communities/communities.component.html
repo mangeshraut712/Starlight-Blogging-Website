@@ -31,7 +31,7 @@
 
   <div *ngIf="statsUnavailable" class="alert alert-warning">
     <p role="alert">Post counts and activity are unavailable. You can still browse all communities.</p>
-    <button type="button" class="btn btn-outline-primary" [attr.aria-disabled]="isLoading"
+    <button type="button" class="btn btn-outline-primary" [disabled]="isLoading"
             (click)="loadCommunities()">{{ isLoading ? 'Retrying…' : 'Retry' }}</button>
   </div>
 

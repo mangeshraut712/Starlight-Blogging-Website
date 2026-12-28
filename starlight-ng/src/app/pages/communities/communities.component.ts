@@ -1,4 +1,5 @@
 import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { map } from 'rxjs';
 import { DataService } from 'src/app/services/data.service';
 import { PostService } from 'src/app/services/post.service';
 import { Post } from 'src/app/models/post';
@@ -33,7 +34,17 @@ export class CommunitiesComponent {
   loadCommunities() {
     if (this.isLoading) return;
     this.isLoading = true;
-    this.postService.getAllPosts().subscribe(
+    this.postService.getAllPosts().pipe(
+      map(posts => {
+        if (!Array.isArray(posts) || posts.some(post =>
+          typeof post?.label !== 'string' || typeof post.created_at !== 'string' ||
+          !Number.isFinite(Date.parse(post.created_at))
+        )) {
+          throw new Error('Invalid community statistics response');
+        }
+        return posts;
+      })
+    ).subscribe(
       (posts: Post[]) => {
         this.statsUnavailable = false;
         // Count posts per community and get latest dates
@@ -64,7 +75,9 @@ export class CommunitiesComponent {
         this.sortCommunities();
         this.isLoading = false;
       },
-      () => {
+      (error: unknown) => {
+        const status = error && typeof error === 'object' && 'status' in error ? error.status : undefined;
+        console.warn('Community statistics unavailable', typeof status === 'number' ? status : 'Invalid response');
         this.statsUnavailable = true;
         // Keep the topic directory usable without treating unknown counts as zero.
         this.communities = this.dataService.communityList.map((name): CommunityWithStats => ({
