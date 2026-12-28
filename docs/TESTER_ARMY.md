@@ -1,6 +1,6 @@
 # Tester Army: isolated Starlight publishing journeys
 
-The suite exercises the actual optimized Angular 22.2 build and real Flask application using a temporary SQLite database. It contains thirteen journeys, without model calls, saved credentials or hosted services. Node 24.22.0, e2e 0.26.1, @e2e-dev/web 0.17.2 and Playwright 1.65.1 were used locally. The existing application dependency versions are preserved.
+The suite exercises the actual optimized Angular 22.2 build and real Flask application using a temporary SQLite database. It runs without model calls, saved credentials or hosted services. Node 24.22.0, e2e 0.26.1, @e2e-dev/web 0.17.2 and Playwright 1.65.1 were used locally. The existing application dependency versions are preserved.
 
 ## Run locally
 
@@ -26,6 +26,7 @@ The Python setup script installs the existing pinned backend dependencies, exclu
 | Community and article | Science category links to the real article; HTML body renders; anonymous comment sign-in prompt |
 | Session/comment/bookmark | Real login cookie, submitted response and saved story survive navigation/reload |
 | Guard and failed login | Protected publishing redirects to login; bad credentials produce visible error |
+| Story titles (new and edit) | Both editors accept 5–200 Unicode code points after trimming. The field keeps the full text for correction when a title exceeds the limit. |
 | Writing lifecycle | Registration, local TinyMCE typing, held request and simulated failure, retry with preserved draft, My Stories, edit title/body, reload persisted article, confirm deletion and prove search absence |
 | Author following | Follow/unfollow state survives reload; author route lists published story |
 | Responsive navigation | 375px and 1440px, light/dark themes, no horizontal overflow, rendered feed evidence and actual menu navigation |

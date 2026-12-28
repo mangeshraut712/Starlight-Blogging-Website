@@ -22,6 +22,8 @@
                 <label for="input-title" class="form-label">
                   <i class="bi bi-type me-1"></i>Post Title
                 </label>
+                @let title = titleCheck;
+                @let invalidTitle = title.error && (titleInput.dirty || titleInput.touched);
                 <input 
                   id="input-title" 
                   type="text" 
@@ -32,17 +34,13 @@
                   placeholder="Enter an engaging title for your post"
                   #titleInput="ngModel"
                   required
-                  minlength="5"
-                  maxlength="200"
-                  [class.is-invalid]="titleInput.invalid && titleInput.touched"
+                  aria-describedby="title-help"
+                  [attr.aria-invalid]="invalidTitle ? 'true' : null"
+                  [class.is-invalid]="invalidTitle"
                 >
-                <div *ngIf="titleInput.invalid && titleInput.touched" class="invalid-feedback">
-                  <div *ngIf="titleInput.errors?.['required']">Title is required</div>
-                  <div *ngIf="titleInput.errors?.['minlength']">Title must be at least 5 characters</div>
-                  <div *ngIf="titleInput.errors?.['maxlength']">Title must be less than 200 characters</div>
-                </div>
-                <div class="form-text">
-                  <small class="text-muted">{{ newPost.title?.length || 0 }}/200 characters</small>
+                <div id="title-help" class="form-text">
+                  {{ title.count }}/200 characters
+                  <span class="text-danger" role="status">{{ invalidTitle ? title.error : '' }}</span>
                 </div>
               </div>
 
@@ -107,7 +105,7 @@
                 <button 
                   class="btn btn-primary btn-lg" 
                   type="submit"
-                  [disabled]="postForm.invalid || isLoading"
+                  [disabled]="postForm.invalid || !!title.error || isLoading"
                 >
                   <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
                   <i *ngIf="!isLoading" class="bi bi-send me-2"></i>

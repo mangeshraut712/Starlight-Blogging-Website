@@ -81,6 +81,19 @@ describe('EditPostComponent loading', () => {
     fixture.detectChanges();
   });
 
+  it('keeps invalid edits local and allows a corrected title at the limit', () => {
+    const title = '🌙'.repeat(200);
+    for (const invalid of ['  🌙🌙🌙🌙  ', title + '!']) {
+      component.post.title = invalid;
+      component.savePost();
+      expect(updateCalls).toEqual([]);
+      expect(component.post.title).toBe(invalid);
+    }
+    component.post.title = title;
+    component.savePost();
+    expect(updateCalls).toEqual([1]);
+  });
+
   it('opens my own post in the form', () => {
     expect(component.post.title).toBe('My story 1');
     expect(component.loadFailed).toBe(false);

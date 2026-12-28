@@ -6,6 +6,7 @@ import { AuthService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
 import { PostService } from 'src/app/services/post.service';
 import { UserService } from 'src/app/services/user.service';
+import { checkStoryTitle } from 'src/app/utils/story-title';
 import { tinymceBaseUrl } from 'src/app/utils/app-url';
 
 function stripTags(value: string): string {
@@ -140,19 +141,14 @@ export class NewPostComponent implements OnInit {
     });
   }
 
+  get titleCheck() {
+    return checkStoryTitle(this.newPost.title);
+  }
+
   private validateForm(): boolean {
-    if (!this.newPost.title || this.newPost.title.trim() === '') {
-      this.errorMessage = 'Please enter a title for your post.';
-      return false;
-    }
-
-    if (this.newPost.title.trim().length < 5) {
-      this.errorMessage = 'Title must be at least 5 characters long.';
-      return false;
-    }
-
-    if (this.newPost.title.trim().length > 200) {
-      this.errorMessage = 'Title must be less than 200 characters.';
+    const { error } = this.titleCheck;
+    if (error) {
+      this.errorMessage = error;
       return false;
     }
 

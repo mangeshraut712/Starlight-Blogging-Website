@@ -178,3 +178,29 @@ test('a failed edit keeps the submitted title and body available for retry', asy
   await title.fill('Second synthetic revision');
   await body.fill('Revised after failure.');
 });
+
+for (const editor of ['new', 'edit']) {
+  test(`${editor} story title keeps Unicode text intact at the character limits`, async ({ app, browser, screen }) => {
+    await localOnly(browser);
+    await login(app, screen, browser);
+    await app.open(editor === 'new' ? '/new-post' : '/edit-post/1');
+    const title = screen.getByLabel('Post Title');
+    const save = screen.getByRole('button', editor === 'new' ? 'Publish Post' : 'Save Changes');
+    if (editor === 'new') {
+      await screen.getByLabel('Community', { exact: true }).selectOption('Technology');
+      await browser.frameLocator('iframe.tox-edit-area__iframe').locator('body').fill('A local story.');
+    }
+    const limit = '🌙'.repeat(199) + '星';
+    await title.fill(limit);
+    await expect(title).toHaveValue(limit);
+    await expect(save).toBeEnabled();
+    await title.fill(limit + '!');
+    await expect(title).toHaveValue(limit + '!');
+    await expect(save).toBeDisabled();
+    await expect(browser.locator('#title-help')).toContainText('201/200');
+    await title.fill('  🌙🌙🌙🌙  ');
+    await expect(save).toBeDisabled();
+    await title.fill('  🌙🌙🌙🌙星  ');
+    await expect(save).toBeEnabled();
+  });
+}
