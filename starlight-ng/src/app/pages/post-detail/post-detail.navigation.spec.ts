@@ -1,3 +1,4 @@
+import { By } from '@angular/platform-browser';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -79,8 +80,11 @@ describe('PostDetailComponent navigation between stories', () => {
   });
 
   describe('Reading List actions', () => {
-    const button = () => fixture.nativeElement.querySelector('.bi-bookmark, .bi-bookmark-fill')
-      .closest('button') as HTMLButtonElement;
+    function readingListButton(): HTMLButtonElement {
+      const control = fixture.debugElement.query(By.css('button:has(.bi-bookmark, .bi-bookmark-fill)'));
+      if (!control) throw new Error('Reading List control is missing');
+      return control.nativeElement;
+    }
 
     beforeEach(() => {
       Object.assign(TestBed.inject(AuthService), { isLoggedIn: () => true });
@@ -141,19 +145,19 @@ describe('PostDetailComponent navigation between stories', () => {
       const request = new Subject<{ bookmarked: boolean }>();
       const toggleBookmark = vi.fn().mockReturnValue(request);
       Object.assign(TestBed.inject(PostService), { toggleBookmark });
-      button().focus();
-      button().click();
-      button().click();
+      readingListButton().focus();
+      readingListButton().click();
+      readingListButton().click();
       fixture.detectChanges();
       expect(toggleBookmark).toHaveBeenCalledTimes(1);
       expect(toggleBookmark).toHaveBeenCalledWith(2, true);
-      expect(button().getAttribute('aria-disabled')).toBe('true');
-      expect(button().getAttribute('aria-pressed')).toBe('false');
+      expect(readingListButton().getAttribute('aria-disabled')).toBe('true');
+      expect(readingListButton().getAttribute('aria-pressed')).toBe('false');
       request.next({ bookmarked: true });
       request.complete();
       fixture.detectChanges();
-      expect(button().getAttribute('aria-pressed')).toBe('true');
-      expect(button()).toBe(document.activeElement);
+      expect(readingListButton().getAttribute('aria-pressed')).toBe('true');
+      expect(readingListButton()).toBe(document.activeElement);
     });
 
     for (const saved of [false, true]) {
@@ -163,13 +167,13 @@ describe('PostDetailComponent navigation between stories', () => {
         const toggleBookmark = vi.fn().mockReturnValueOnce(throwError(() => new Error('offline')))
           .mockReturnValue(of({ bookmarked: !saved }));
         Object.assign(TestBed.inject(PostService), { toggleBookmark });
-        button().click();
+        readingListButton().click();
         fixture.detectChanges();
-        expect(button().getAttribute('aria-pressed')).toBe(String(saved));
+        expect(readingListButton().getAttribute('aria-pressed')).toBe(String(saved));
         expect(text()).toContain('Could not update your Reading List');
-        button().click();
+        readingListButton().click();
         fixture.detectChanges();
-        expect(button().getAttribute('aria-pressed')).toBe(String(!saved));
+        expect(readingListButton().getAttribute('aria-pressed')).toBe(String(!saved));
         expect(text()).not.toContain('Could not update your Reading List');
       });
     }
@@ -177,11 +181,11 @@ describe('PostDetailComponent navigation between stories', () => {
     it('rejects an unconfirmed response and allows a fresh attempt', () => {
       const toggleBookmark = vi.fn().mockReturnValueOnce(of({})).mockReturnValue(of({ bookmarked: false }));
       Object.assign(TestBed.inject(PostService), { toggleBookmark });
-      button().click();
+      readingListButton().click();
       fixture.detectChanges();
       expect(component.isBookmarked).toBe(true);
       expect(text()).toContain('Could not update your Reading List');
-      button().click();
+      readingListButton().click();
       expect(component.isBookmarked).toBe(false);
     });
 
@@ -199,7 +203,7 @@ describe('PostDetailComponent navigation between stories', () => {
       request.error(new Error('offline'));
       fixture.detectChanges();
       expect(text()).not.toContain('Could not update your Reading List');
-      expect(button().getAttribute('aria-disabled')).not.toBe('true');
+      expect(readingListButton().getAttribute('aria-disabled')).not.toBe('true');
     });
   });
 
