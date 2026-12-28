@@ -350,9 +350,10 @@ def test_follow_user_workflow_and_guards(client):
     assert res.get_json()['following'] is True
 
     # Duplicate follow is idempotent
-    dup_res = client.post(f'/api/users/{u1_id}/follow')
+    dup_res = client.post(f'/api/users/{u1_id}/follow?include_count=1')
     assert dup_res.status_code == 200
     assert dup_res.get_json()['following'] is True
+    assert dup_res.get_json()['follower_count'] == 1
 
     # User 2 unfollows User 1
     unfollow_res = client.delete(f'/api/users/{u1_id}/follow')
@@ -360,9 +361,10 @@ def test_follow_user_workflow_and_guards(client):
     assert unfollow_res.get_json()['following'] is False
 
     # Duplicate unfollow is idempotent
-    dup_unfollow = client.delete(f'/api/users/{u1_id}/follow')
+    dup_unfollow = client.delete(f'/api/users/{u1_id}/follow?include_count=1')
     assert dup_unfollow.status_code == 200
     assert dup_unfollow.get_json()['following'] is False
+    assert dup_unfollow.get_json()['follower_count'] == 0
 
 
 def test_update_profile_workflow_and_guards(client):

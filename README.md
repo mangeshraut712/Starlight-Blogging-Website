@@ -220,7 +220,7 @@ In production, GitHub Pages hosts the static Angular build (base path `/Starligh
 | GET/POST | `/api/posts/:id/comments` | List / add comments |
 | POST/DELETE | `/api/posts/:id/bookmark` | Toggle bookmark |
 | GET | `/api/bookmarks` | User's saved posts |
-| POST/DELETE | `/api/users/:id/follow` | Follow / unfollow author |
+| POST/DELETE | `/api/users/:id/follow` | Follow / unfollow author. Add `?include_count=1` to receive the current `follower_count` alongside `following`. |
 | GET | `/api/authors/:username` | Author profile |
 | GET | `/api/authors/:username/posts` | Author's published posts |
 

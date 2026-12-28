@@ -8,6 +8,8 @@ import { User } from '../models/user';
 import { Post } from '../models/post';
 import { getApiBaseUrl } from '../utils/api-url';
 
+export interface FollowResult { following: boolean; follower_count?: number }
+
 const httpOptions = {
   headers: new HttpHeaders({
     'Content-Type': 'application/json',
@@ -33,7 +35,7 @@ export class UserService {
   }
 
   getAuthor(username: string): Observable<User> {
-    return this.http.get<User>(`${this.BASE_URL}/api/authors/${username}`);
+    return this.http.get<User>(`${this.BASE_URL}/api/authors/${username}`, { withCredentials: true });
   }
 
   getAuthorPosts(username: string, page = 1): Observable<{posts: Post[]; page: number; per_page: number; total: number; has_more: boolean}> {
@@ -42,9 +44,10 @@ export class UserService {
     );
   }
 
-  followUser(userId: number, follow: boolean) {
+  followUser(userId: number, follow: boolean, includeCount = false) {
     const method = follow ? 'post' : 'delete';
-    return this.http.request(method, `${this.BASE_URL}/api/users/${userId}/follow`, httpOptions);
+    const options = includeCount ? { ...httpOptions, params: { include_count: '1' } } : httpOptions;
+    return this.http.request<FollowResult>(method, `${this.BASE_URL}/api/users/${userId}/follow`, options);
   }
 
   getUserData(): Observable<User> {
