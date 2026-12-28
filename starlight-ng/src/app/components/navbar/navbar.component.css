@@ -376,10 +376,11 @@ button.mobile-nav-link {
   transform: translateY(-100%);
   opacity: 0;
   visibility: hidden;
-  transition: all 0.3s ease;
 }
 
+/* Close immediately so an inert panel never covers an actionable control. */
 .mobile-menu.open {
+  transition: transform 0.3s ease, opacity 0.3s ease;
   transform: translateY(0);
   opacity: 1;
   visibility: visible;

@@ -4,7 +4,7 @@
 
     <!-- Logo Section -->
     <div class="navbar-brand">
-      <a [routerLink]="isLoggedIn() ? '/explore' : '/'" class="brand-link">
+      <a #brand [routerLink]="isLoggedIn() ? '/explore' : '/'" class="brand-link" (click)="closeMobileMenu($event)">
         <span aria-hidden="true" class="brand-star">✦</span>
         <span class="brand-name">StarLight</span>
       </a>
@@ -55,7 +55,7 @@
 
         <!-- User Profile Dropdown -->
         <div class="user-dropdown dropdown">
-          <button class="user-toggle" type="button" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false">
+          <button #accountToggle class="user-toggle" (click)="closeMobileMenu($event)" type="button" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false">
             <div class="user-avatar">
               <i class="bi bi-person-circle"></i>
             </div>
@@ -64,13 +64,13 @@
           </button>
           <ul class="dropdown-menu" aria-labelledby="userMenu">
             <li>
-              <a class="dropdown-item" routerLink="/update-profile">
+              <a class="dropdown-item" routerLink="/update-profile" (click)="finishAccountAction(accountToggle)">
                 <i class="bi bi-person-gear"></i> Profile Settings
               </a>
             </li>
             <li><hr class="dropdown-divider"></li>
             <li>
-              <button type="button" class="dropdown-item logout-item" (click)="logout()">
+              <button type="button" class="dropdown-item logout-item" (click)="finishAccountAction(brand); logout()">
                 <i class="bi bi-box-arrow-right"></i> Sign Out
               </button>
             </li>
@@ -81,11 +81,11 @@
       <!-- Guest Actions -->
       <ng-template #guestActions>
         <div class="guest-actions">
-          <a routerLink="/login" routerLinkActive="active" class="auth-link">
+          <a routerLink="/login" routerLinkActive="active" class="auth-link" (click)="closeMobileMenu($event)">
             <i class="bi bi-box-arrow-in-right"></i>
             <span>Sign In</span>
           </a>
-          <a routerLink="/registration" routerLinkActive="active" class="cta-link">
+          <a routerLink="/registration" routerLinkActive="active" class="cta-link" (click)="closeMobileMenu($event)">
             <i class="bi bi-rocket-takeoff"></i>
             <span>Get Started</span>
           </a>
@@ -93,7 +93,7 @@
       </ng-template>
 
       <!-- Mobile Menu Toggle -->
-      <button #mobileToggle class="mobile-toggle" type="button" (click)="toggleMobileMenu()"
+      <button #mobileToggle class="mobile-toggle" type="button" (click)="toggleMobileMenu($event, mobileToggle, mobilePanel, brand)"
         (keydown.escape)="dismissMobileMenu($event, mobileToggle)"
         [attr.aria-expanded]="mobileMenuOpen" aria-controls="mobile-navigation" aria-label="Toggle navigation menu">
         <span class="toggle-line" [class.open]="mobileMenuOpen"></span>
@@ -104,7 +104,9 @@
   </div>
 
   <!-- Mobile Menu -->
-  <div id="mobile-navigation" class="mobile-menu" [class.open]="mobileMenuOpen"
+  <div #mobilePanel id="mobile-navigation" class="mobile-menu" [class.open]="mobileMenuOpen"
+    [attr.inert]="mobileMenuOpen ? null : ''"
+    (window:popstate)="leaveMobileMenu(mobilePanel, mobileToggle)"
     (keydown.escape)="dismissMobileMenu($event, mobileToggle)">
     <!-- Logged In Mobile Menu -->
     <div *ngIf="isLoggedIn(); else guestMobileMenu" class="mobile-menu-content">
