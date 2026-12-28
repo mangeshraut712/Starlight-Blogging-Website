@@ -53,11 +53,16 @@
       <form (ngSubmit)="submitComment()">
         <label class="visually-hidden" [attr.for]="'card-comment-' + currentPost.id">Write a response</label>
         <textarea [id]="'card-comment-' + currentPost.id" [(ngModel)]="newComment.body" name="body" class="comment-input" placeholder="Write a response..." rows="2"></textarea>
-        <button class="btn btn-success submit-comment" type="submit" [disabled]="!newComment.body?.trim()">Respond</button>
+        <button class="btn btn-success submit-comment" type="submit" [disabled]="!newComment.body?.trim() || postingComment || loadingComments || commentsUnavailable">{{ postingComment ? 'Posting…' : 'Respond' }}</button>
       </form>
     </div>
+    <div *ngIf="commentsUnavailable" role="alert">
+      Could not load comments.
+      <button type="button" (click)="getPostComments()">Retry loading comments</button>
+    </div>
+    <p *ngIf="replyError" role="alert">{{ replyError }}</p>
     <div class="post-comment">
-      <div class="list" *ngFor="let comment of comments">
+      <div class="list" *ngFor="let comment of comments; trackBy: commentKey">
         <div class="user">
           <div class="user-img"><div class="mini-avatar">{{ comment.author_name?.charAt(0) }}</div></div>
           <div class="user-meta">
@@ -70,8 +75,9 @@
           <div class="edit-comment-section" *ngIf="editingCommentId === comment.id">
             <label class="visually-hidden" for="edit-comment-{{comment.id}}">Edit comment</label>
             <textarea [id]="'edit-comment-' + comment.id" [(ngModel)]="editingCommentText" class="edit-comment-input" rows="2"></textarea>
+            <p *ngIf="editError" role="alert">{{ editError }}</p>
             <div class="edit-actions">
-              <button class="btn btn-success btn-sm me-2" (click)="saveCommentEdit(comment)">Save</button>
+              <button class="btn btn-success btn-sm me-2" [disabled]="savingCommentId !== null || !editingCommentText.trim()" (click)="saveCommentEdit(comment)">{{ savingCommentId === comment.id ? 'Saving…' : 'Save' }}</button>
               <button class="btn btn-outline-secondary btn-sm" (click)="cancelEdit()">Cancel</button>
             </div>
           </div>

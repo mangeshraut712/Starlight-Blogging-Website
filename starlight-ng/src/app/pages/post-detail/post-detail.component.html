@@ -66,7 +66,8 @@
     <div class="comment-compose" *ngIf="isLoggedIn(); else loginPrompt">
       <label class="visually-hidden" for="story-comment">Share your thoughts</label>
       <textarea id="story-comment" [(ngModel)]="newComment" placeholder="Share your thoughts..." rows="3"></textarea>
-      <button class="btn-publish" (click)="submitComment()" [disabled]="!newComment.trim()">Publish</button>
+      <button class="btn-publish" (click)="submitComment()" [disabled]="postingComment || !newComment.trim()">{{ postingComment ? 'Publishing…' : 'Publish' }}</button>
+      <p *ngIf="commentError" role="alert">{{ commentError }}</p>
     </div>
     <ng-template #loginPrompt>
       <p class="login-prompt"><a routerLink="/login">Sign in</a> to join the conversation.</p>

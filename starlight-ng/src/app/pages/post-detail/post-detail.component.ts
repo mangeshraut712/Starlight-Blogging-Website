@@ -1,3 +1,4 @@
+import { commentErrorMessage } from 'src/app/utils/comment-error';
 import { afterNextRender, ChangeDetectorRef, Injector, Component, DestroyRef, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -34,6 +35,8 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   post: Post = new Post();
   comments: Comment[] = [];
   newComment = '';
+  postingComment = false;
+  commentError = '';
   isLoading = true;
   isLiked = false;
   isBookmarked = false;
@@ -85,7 +88,11 @@ export class PostDetailComponent implements OnInit, OnDestroy {
         );
       }),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(comments => this.comments = comments);
+    ).subscribe(comments => {
+      // Responses posted during the initial read may be missing from its snapshot.
+      const loaded = new Set(comments.map(comment => comment.id));
+      this.comments = [...this.comments.filter(comment => !loaded.has(comment.id)), ...comments];
+    });
   }
 
   ngOnDestroy(): void {
@@ -110,6 +117,8 @@ export class PostDetailComponent implements OnInit, OnDestroy {
     this.post = new Post();
     this.comments = [];
     this.newComment = '';
+    this.postingComment = false;
+    this.commentError = '';
     this.safeContent = '';
     this.isLiked = false;
     this.isBookmarked = false;
@@ -171,11 +180,21 @@ export class PostDetailComponent implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
       return;
     }
-    if (!this.newComment.trim() || !this.post.id) return;
-    this.forCurrentStory(this.postService.commentPost(this.post.id, this.newComment.trim())).subscribe({
-      next: (comment: any) => {
-        this.comments.unshift(comment);
-        this.newComment = '';
+    const draft = this.newComment;
+    if (!draft.trim() || !this.post.id || this.postingComment) return;
+    const version = this.storyVersion;
+    this.postingComment = true;
+    this.commentError = '';
+    this.forCurrentStory(this.postService.commentPost(this.post.id, draft.trim())).subscribe({
+      next: (comment: Comment) => {
+        this.postingComment = false;
+        if (!this.comments.some(row => row.id === comment.id)) this.comments.unshift(comment);
+        if (this.newComment === draft) this.newComment = '';
+      },
+      error: error => {
+        if (version !== this.storyVersion) return;
+        this.postingComment = false;
+        this.commentError = commentErrorMessage(error, 'Could not post your response. Please try again.');
       }
     });
   }

@@ -1,3 +1,4 @@
+import { commentErrorMessage } from 'src/app/utils/comment-error';
 import { Component, EventEmitter, Input, Output, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { PopUpComponent } from '../pop-up/pop-up.component';
@@ -41,6 +42,13 @@ export class PostCartComponent {
   editingCommentId: number | null = null;
   editingCommentText = '';
   commentsLoaded = false;
+  loadingComments = false;
+  commentsUnavailable = false;
+  postingComment = false;
+  savingCommentId: number | null = null;
+  replyError = '';
+  editError = '';
+  private editSession = 0;
 
   constructor(
     private dialogRef: MatDialog,
@@ -71,9 +79,20 @@ export class PostCartComponent {
   }
 
   getPostComments(): void {
-    this.postService.getPostComments(this.currentPost.id!).subscribe(comments => {
-      this.comments = comments;
-      this.commentsLoaded = true;
+    const postId = this.currentPost.id;
+    if (this.loadingComments || postId == null) return;
+    this.loadingComments = true;
+    this.commentsUnavailable = false;
+    this.postService.getPostComments(postId).subscribe({
+      next: comments => {
+        this.loadingComments = false;
+        this.comments = comments;
+        this.commentsLoaded = true;
+      },
+      error: () => {
+        this.loadingComments = false;
+        this.commentsUnavailable = true;
+      }
     });
   }
 
@@ -114,11 +133,19 @@ export class PostCartComponent {
   }
 
   submitComment(): void {
-    if (!this.newComment.body?.trim() || !this.currentPost.id) return;
-    this.postService.commentPost(this.currentPost.id, this.newComment.body.trim()).subscribe({
+    const draft = this.newComment.body;
+    if (!draft?.trim() || !this.currentPost.id || this.postingComment || this.loadingComments || this.commentsUnavailable) return;
+    this.postingComment = true;
+    this.replyError = '';
+    this.postService.commentPost(this.currentPost.id, draft.trim()).subscribe({
       next: (comment: Comment) => {
+        this.postingComment = false;
         this.comments.unshift(comment);
-        this.newComment.body = '';
+        if (this.newComment.body === draft) this.newComment.body = '';
+      },
+      error: error => {
+        this.postingComment = false;
+        this.replyError = commentErrorMessage(error, 'Could not post your response. Please try again.');
       }
     });
   }
@@ -158,23 +185,41 @@ export class PostCartComponent {
     }, 2000);
   }
 
+  commentKey(_index: number, comment: Comment): number | Comment {
+    return comment.id ?? comment;
+  }
+
   editComment(comment: Comment): void {
+    this.editSession++;
+    this.editError = '';
     this.editingCommentId = comment.id!;
     this.editingCommentText = comment.body;
   }
 
   cancelEdit(): void {
+    this.editSession++;
+    this.editError = '';
     this.editingCommentId = null;
     this.editingCommentText = '';
   }
 
   saveCommentEdit(comment: Comment): void {
-    if (!this.editingCommentText.trim() || !comment.id) return;
-    this.postService.updateComment(comment.id, this.editingCommentText.trim()).subscribe({
-      next: (updated) => {
-        const idx = this.comments.findIndex(c => c.id === comment.id);
+    const id = comment.id;
+    const draft = this.editingCommentText;
+    if (!id || id !== this.editingCommentId || !draft.trim() || this.savingCommentId !== null) return;
+    const session = this.editSession;
+    this.savingCommentId = id;
+    this.editError = '';
+    this.postService.updateComment(id, draft.trim()).subscribe({
+      next: updated => {
+        this.savingCommentId = null;
+        const idx = this.comments.findIndex(c => c.id === id);
         if (idx !== -1) this.comments[idx] = updated as Comment;
-        this.cancelEdit();
+        if (session === this.editSession && draft === this.editingCommentText) this.cancelEdit();
+      },
+      error: error => {
+        this.savingCommentId = null;
+        if (session === this.editSession) this.editError = commentErrorMessage(error, 'Could not save your edit. Please try again.');
       }
     });
   }
