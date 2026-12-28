@@ -32,14 +32,14 @@
         </div>
       </a>
     </div>
-    <div class="load-more" *ngIf="hasMore || loadMoreFailed">
-      <p class="empty" role="alert" *ngIf="loadMoreFailed">Couldn't load more stories.</p>
+    <div class="load-more" *ngIf="hasMore || loadMoreFailed || isLoadingMore">
+      <p class="empty" role="alert" *ngIf="loadMoreFailed">{{ page === 0 ? "Couldn't load stories." : "Couldn't load more stories." }}</p>
       <button type="button" class="btn-load-more" (click)="loadMore()" [disabled]="isLoadingMore">
         {{ isLoadingMore ? 'Loading…' : (loadMoreFailed ? 'Try again' : 'Load more stories') }}
       </button>
     </div>
     <ng-template #noPosts>
-      <p class="empty">No published stories yet.</p>
+      <p class="empty" *ngIf="page > 0">No published stories yet.</p>
     </ng-template>
   </section>
 </div>

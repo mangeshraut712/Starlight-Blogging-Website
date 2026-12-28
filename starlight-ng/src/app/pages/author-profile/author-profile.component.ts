@@ -59,7 +59,9 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(res => {
       this.posts = res?.posts ?? [];
-      this.page = res?.page ?? 1;
+      // Page zero means no page has succeeded yet. Retrying requests page one.
+      this.page = res?.page ?? 0;
+      this.loadMoreFailed = !!this.author && !res;
       this.hasMore = !!res?.has_more;
       this.isLoading = false;
     });
@@ -67,7 +69,7 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
 
   /** The author endpoint returns 12 stories per page; fetch the next page on request. */
   loadMore(): void {
-    if (!this.hasMore || this.isLoadingMore || this.isLoading) return;
+    if ((!this.hasMore && !this.loadMoreFailed) || this.isLoadingMore || this.isLoading) return;
     this.isLoadingMore = true;
     this.loadMoreFailed = false;
     this.moreRequest?.unsubscribe();
