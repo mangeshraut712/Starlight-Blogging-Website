@@ -1,3 +1,4 @@
+import { By } from '@angular/platform-browser';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -122,15 +123,18 @@ describe('AuthorProfileComponent', () => {
       requested.push(n);
       return n === 1 ? retry : of({ ...page('Recovered', 'Another story'), page: 2 });
     };
-    const button = fixture.nativeElement.querySelector('.btn-load-more') as HTMLButtonElement;
-    button.click();
+    const retryButton = fixture.debugElement.query(By.css('.btn-load-more'));
+    if (!retryButton) throw new Error('Expected the first-page retry button');
+    retryButton.nativeElement.click();
     fixture.detectChanges();
-    expect(button.disabled).toBe(true);
+    expect(retryButton.nativeElement.disabled).toBe(true);
     expect(text()).not.toContain('No published stories yet.');
     retry.next({ ...page('Recovered'), has_more: true });
     fixture.detectChanges();
     expect(text()).toContain('Recovered');
-    button.click();
+    const more = fixture.debugElement.query(By.css('.btn-load-more'));
+    if (!more) throw new Error('Expected the next page to be available');
+    more.nativeElement.click();
     fixture.detectChanges();
     expect(requested).toEqual([1, 2]);
     expect(text()).toContain('Another story');
