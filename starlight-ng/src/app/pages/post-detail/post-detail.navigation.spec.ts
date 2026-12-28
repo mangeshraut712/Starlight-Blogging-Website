@@ -1,3 +1,4 @@
+import { By } from '@angular/platform-browser';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -76,6 +77,134 @@ describe('PostDetailComponent navigation between stories', () => {
         else Reflect.deleteProperty(doc, key);
       }
     }
+  });
+
+  describe('Reading List actions', () => {
+    function readingListButton(): HTMLButtonElement {
+      const control = fixture.debugElement.query(By.css('button:has(.bi-bookmark, .bi-bookmark-fill)'));
+      if (!control) throw new Error('Reading List control is missing');
+      return control.nativeElement;
+    }
+
+    beforeEach(() => {
+      Object.assign(TestBed.inject(AuthService), { isLoggedIn: () => true });
+      fixture.detectChanges();
+    });
+
+    it('keeps a save alive on teardown and shares its result on remount', () => {
+      params.next({ slug: 'b' });
+      const request = new Subject<{ bookmarked: boolean }>();
+      const toggleBookmark = vi.fn().mockReturnValue(request);
+      Object.assign(TestBed.inject(PostService), { toggleBookmark });
+      component.toggleBookmark();
+      fixture.destroy();
+      expect(request.observed).toBe(true);
+      fixture = TestBed.createComponent(PostDetailComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+      component.toggleBookmark();
+      expect(toggleBookmark).toHaveBeenCalledTimes(1);
+      request.next({ bookmarked: true });
+      expect(component.isBookmarked).toBe(true);
+      expect(component.bookmarkPending).toBe(false);
+    });
+
+    it('does not share a pending removal with a different reader', () => {
+      const auth = TestBed.inject(AuthService);
+      Object.assign(auth, { getUid: () => 'first' });
+      const request = new Subject<{ bookmarked: boolean }>();
+      Object.assign(TestBed.inject(PostService), { toggleBookmark: () => request });
+      component.toggleBookmark();
+      params.next({ slug: 'b' });
+      Object.assign(auth, { getUid: () => 'second' });
+      params.next({ slug: 'a' });
+      expect(component.bookmarkPending).toBe(false);
+      request.next({ bookmarked: false });
+      expect(component.isBookmarked).toBe(true);
+    });
+
+    for (const delayed of [true, false]) {
+      it('honors a confirmed removal on return with delayed read ' + delayed, () => {
+        const request = new Subject<{ bookmarked: boolean }>();
+        Object.assign(TestBed.inject(PostService), { toggleBookmark: () => request });
+        component.toggleBookmark();
+        params.next({ slug: 'b' });
+        const read = new Subject<Post>();
+        if (delayed) posts.set('a', () => read);
+        params.next({ slug: 'a' });
+        request.next({ bookmarked: false });
+        read.next(story(1, 'Alpha story', { is_bookmarked: true }));
+        expect(component.isBookmarked).toBe(false);
+        expect(component.bookmarkPending).toBe(false);
+      });
+    }
+
+    it('keeps a single pending save and uses the confirmed state', () => {
+      params.next({ slug: 'b' });
+      fixture.detectChanges();
+      const request = new Subject<{ bookmarked: boolean }>();
+      const toggleBookmark = vi.fn().mockReturnValue(request);
+      Object.assign(TestBed.inject(PostService), { toggleBookmark });
+      readingListButton().focus();
+      readingListButton().click();
+      readingListButton().click();
+      fixture.detectChanges();
+      expect(toggleBookmark).toHaveBeenCalledTimes(1);
+      expect(toggleBookmark).toHaveBeenCalledWith(2, true);
+      expect(readingListButton().getAttribute('aria-disabled')).toBe('true');
+      expect(readingListButton().getAttribute('aria-pressed')).toBe('false');
+      request.next({ bookmarked: true });
+      request.complete();
+      fixture.detectChanges();
+      expect(readingListButton().getAttribute('aria-pressed')).toBe('true');
+      expect(readingListButton()).toBe(document.activeElement);
+    });
+
+    for (const saved of [false, true]) {
+      it('keeps the previous state on failure and retries ' + (saved ? 'removal' : 'saving'), () => {
+        if (!saved) params.next({ slug: 'b' });
+        fixture.detectChanges();
+        const toggleBookmark = vi.fn().mockReturnValueOnce(throwError(() => new Error('offline')))
+          .mockReturnValue(of({ bookmarked: !saved }));
+        Object.assign(TestBed.inject(PostService), { toggleBookmark });
+        readingListButton().click();
+        fixture.detectChanges();
+        expect(readingListButton().getAttribute('aria-pressed')).toBe(String(saved));
+        expect(text()).toContain('Could not update your Reading List');
+        readingListButton().click();
+        fixture.detectChanges();
+        expect(readingListButton().getAttribute('aria-pressed')).toBe(String(!saved));
+        expect(text()).not.toContain('Could not update your Reading List');
+      });
+    }
+
+    it('rejects an unconfirmed response and allows a fresh attempt', () => {
+      const toggleBookmark = vi.fn().mockReturnValueOnce(of({})).mockReturnValue(of({ bookmarked: false }));
+      Object.assign(TestBed.inject(PostService), { toggleBookmark });
+      readingListButton().click();
+      fixture.detectChanges();
+      expect(component.isBookmarked).toBe(true);
+      expect(text()).toContain('Could not update your Reading List');
+      readingListButton().click();
+      expect(component.isBookmarked).toBe(false);
+    });
+
+    it('isolates pending writes and stale failures across story navigation', () => {
+      const request = new Subject();
+      const toggleBookmark = vi.fn().mockReturnValueOnce(request).mockReturnValue(of({ bookmarked: true }));
+      Object.assign(TestBed.inject(PostService), { toggleBookmark });
+      component.toggleBookmark();
+      params.next({ slug: 'b' });
+      component.toggleBookmark();
+      expect(component.isBookmarked).toBe(true);
+      params.next({ slug: 'a' });
+      component.toggleBookmark();
+      expect(toggleBookmark).toHaveBeenCalledTimes(2);
+      request.error(new Error('offline'));
+      fixture.detectChanges();
+      expect(text()).not.toContain('Could not update your Reading List');
+      expect(readingListButton().getAttribute('aria-disabled')).not.toBe('true');
+    });
   });
 
   it('shows the story and its comments', () => {
@@ -227,7 +356,7 @@ describe('PostDetailComponent navigation between stories', () => {
   it('applies completed actions while the same story stays open', () => {
     params.next({ slug: 'b' });
     const pending = startStoryActions();
-    pending.next(comment(21, 'On Beta'));
+    pending.next(Object.assign(comment(21, 'On Beta'), { bookmarked: true }));
     fixture.detectChanges();
 
     expect(text()).toContain('On Beta');

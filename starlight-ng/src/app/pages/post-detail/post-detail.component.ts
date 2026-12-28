@@ -11,6 +11,7 @@ import { PostService } from 'src/app/services/post.service';
 import { UserService } from 'src/app/services/user.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { MetaService } from 'src/app/services/meta.service';
+import { BookmarkWrites } from 'src/app/services/bookmark-writes.service';
 
 function stripTags(value: string): string {
   let out = "";
@@ -49,6 +50,9 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   private shareAttempt = 0;
   private shareTimer?: number;
   private storyVersion = 0;
+  private readonly writes = inject(BookmarkWrites);
+  bookmarkPending = false;
+  bookmarkFailed = false;
   private readonly injector = inject(Injector);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -73,9 +77,13 @@ export class PostDetailComponent implements OnInit, OnDestroy {
         const slug = params['slug'];
         if (!slug) return EMPTY;
         this.resetStory();
+        const reader = this.authService.getUid();
+        const writes = this.writes.snapshot();
         return this.postService.getPostBySlug(slug).pipe(
           switchMap(post => {
             this.showPost(post);
+            const pending = writes.get(`${reader}:${post.id}`);
+            if (pending && reader === this.authService.getUid()) this.watchBookmark(pending, false);
             return post.id
               ? this.postService.getPostComments(post.id).pipe(catchError(() => EMPTY))
               : of([] as Comment[]);
@@ -110,6 +118,8 @@ export class PostDetailComponent implements OnInit, OnDestroy {
 
   private resetStory(): void {
     this.storyVersion++;
+    this.bookmarkPending = false;
+    this.bookmarkFailed = false;
     this.resetShare();
     this.metaService.resetMeta();
     this.isLoading = true;
@@ -234,10 +244,26 @@ export class PostDetailComponent implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
       return;
     }
-    if (!this.post.id) return;
-    const next = !this.isBookmarked;
-    this.forCurrentStory(this.postService.toggleBookmark(this.post.id, next)).subscribe({
-      next: () => this.isBookmarked = next
+    const id = this.post.id;
+    if (!id || this.bookmarkPending) return;
+
+    this.bookmarkFailed = false;
+    const key = `${this.authService.getUid()}:${id}`;
+    this.watchBookmark(this.writes.start(key, id, !this.isBookmarked), true);
+  }
+
+  private watchBookmark(result: Observable<boolean | null>, initiatedHere: boolean): void {
+    const version = this.storyVersion;
+    const reader = this.authService.getUid();
+    this.bookmarkPending = true;
+    result.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(saved => {
+      if (version !== this.storyVersion) return;
+      this.bookmarkPending = false;
+      if (reader === this.authService.getUid()) {
+        if (saved !== null) this.isBookmarked = saved;
+        else if (initiatedHere) this.bookmarkFailed = true;
+      }
+      this.changeDetector.markForCheck();
     });
   }
 
