@@ -79,10 +79,11 @@ export class PostCartComponent {
   }
 
   getPostComments(): void {
-    if (this.loadingComments) return;
+    const postId = this.currentPost.id;
+    if (this.loadingComments || postId == null) return;
     this.loadingComments = true;
     this.commentsUnavailable = false;
-    this.postService.getPostComments(this.currentPost.id!).subscribe({
+    this.postService.getPostComments(postId).subscribe({
       next: comments => {
         this.loadingComments = false;
         this.comments = comments;
@@ -184,8 +185,8 @@ export class PostCartComponent {
     }, 2000);
   }
 
-  commentKey(_index: number, comment: Comment): number {
-    return comment.id!;
+  commentKey(_index: number, comment: Comment): number | Comment {
+    return comment.id ?? comment;
   }
 
   editComment(comment: Comment): void {

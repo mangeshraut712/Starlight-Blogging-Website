@@ -27,6 +27,21 @@ describe('PostCartComponent', () => {
   });
 
   describe('delayed comment writes', () => {
+    it('does not request comments for an unsaved post', () => {
+      const request = vi.spyOn(TestBed.inject(PostService), 'getPostComments').mockReturnValue(of([]));
+      component.currentPost.id = undefined;
+      component.getPostComments();
+      expect(request).not.toHaveBeenCalled();
+      expect(component.loadingComments).toBe(false);
+    });
+
+    it('tracks comments without an assigned ID separately', () => {
+      const first = { body: 'First' } as Comment;
+      const second = { body: 'Second' } as Comment;
+      expect(component.commentKey(0, first)).not.toBe(component.commentKey(1, second));
+      expect(component.commentKey(1, first)).toBe(component.commentKey(0, first));
+    });
+
     beforeEach(() => {
       component.currentPost.id = 7;
       component.seeComments = true;
