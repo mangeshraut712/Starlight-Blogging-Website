@@ -43,7 +43,19 @@ export class SearchComponent implements OnInit, OnDestroy {
     this.communityList = this.dataService.communityList;
   }
 
+  private onPostDeleted(id: number): void {
+    if (this.isLoading) {
+      this.retry$.next();
+      return;
+    }
+    this.results = this.results.filter(post => post.id !== id);
+    this.resultCount = this.results.length;
+  }
+
   ngOnInit(): void {
+    this.postService.deletedPost$.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(id => { this.onPostDeleted(id); });
+
     // Retries go through the same switchMap as URL changes, so a newer search always
     // cancels an older one and a retry re-runs the URL's search, not edited form input.
     merge(

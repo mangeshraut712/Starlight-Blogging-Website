@@ -1,7 +1,7 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
-import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, EMPTY, Observable, Subject, of, throwError } from 'rxjs';
 
 import { CommunityLabelComponent } from './community-label.component';
 import { PostService } from 'src/app/services/post.service';
@@ -32,6 +32,7 @@ describe('CommunityLabelComponent loading states', () => {
         {
           provide: PostService,
           useValue: {
+            deletedPost$: EMPTY,
             getPostsByLabel: (label: string) => {
               calls.push(label);
               return byLabel.get(label)?.() ?? throwError(() => ({ status: 503 }));

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, Subject, tap } from 'rxjs';
 import { Post, PaginatedPosts } from '../models/post';
 import { Like } from '../models/like';
 import { Comment } from '../models/comment';
@@ -16,6 +16,10 @@ const httpOptions = {
 
 @Injectable({ providedIn: 'root' })
 export class PostService {
+  // The originating card can disappear during a sort or a route change.
+  private readonly deletions = new Subject<number>();
+  readonly deletedPost$ = this.deletions.asObservable();
+
   private BASE_URL: string = getApiBaseUrl();
 
   constructor(private http: HttpClient) {}
@@ -59,7 +63,9 @@ export class PostService {
   }
 
   deletePost(postId: number): Observable<unknown> {
-    return this.http.delete(`${this.BASE_URL}/api/delete-post/${postId}`, httpOptions);
+    return this.http.delete(`${this.BASE_URL}/api/delete-post/${postId}`, httpOptions).pipe(
+      tap(() => { this.deletions.next(postId); })
+    );
   }
 
   updatePost(postId: number, postData: {title: string; content: string}): Observable<Post> {
