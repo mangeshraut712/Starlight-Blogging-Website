@@ -49,7 +49,7 @@ Framed captures of the live app (current UI).
 - RSS feed at `/api/feed/rss`
 
 ### Community & engagement
-- Topic communities with labeled posts
+- Topic communities with labeled posts. If activity fails to load, the directory keeps topic links available and offers a retry before showing counts or enabling filters.
 - Comments (create, edit, delete) with author permissions
 - Like/unlike posts with duplicate-like protection
 - Platform stats and trending posts on the homepage
