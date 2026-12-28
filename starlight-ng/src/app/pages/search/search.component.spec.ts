@@ -1,3 +1,4 @@
+import { By } from '@angular/platform-browser';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -260,6 +261,28 @@ describe('SearchComponent', () => {
     fixture.detectChanges();
     expect(text()).toContain('Too many searches');
     expect(component.canRetry).toBe(true);
+  });
+
+  it('returns focus to the query when clearing a search removes the Clear button', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    params.next({ q: 'first', label: 'News' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const clear = fixture.debugElement.query(By.css('.btn-clear'));
+    if (!clear) throw new Error('Expected a clear button for an active query');
+    clear.nativeElement.focus();
+    clear.nativeElement.click();
+    expect(navigate).toHaveBeenCalledWith(['/search']);
+    params.next({});
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.debugElement.query(By.css('.btn-clear'))).toBeNull();
+    const query = fixture.debugElement.query(By.css('#search-query'));
+    if (!query) throw new Error('Expected the search box to remain mounted');
+    expect(query.nativeElement.value).toBe('');
+    expect(document.activeElement).toBe(query.nativeElement);
   });
 
   it('limits the query box to the API maximum', () => {
