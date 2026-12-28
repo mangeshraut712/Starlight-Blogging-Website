@@ -31,13 +31,18 @@ describe('HomepageComponent', () => {
     fixture.detectChanges();
     const books: NodeListOf<HTMLButtonElement> = fixture.nativeElement.querySelectorAll('.shelf .book');
     const remove: NodeListOf<HTMLButtonElement> = fixture.nativeElement.querySelectorAll('.shelf .icon-save');
-    for (const index of [1, 2, 0]) {
-      remove[index].focus();
-      remove[index].click();
+    const removeAndRender = (button: HTMLButtonElement) => {
+      button.focus();
+      button.click();
       fixture.detectChanges();
-      expect(document.activeElement).toBe(index === 1 ? books[2] : index === 2 ? books[0] :
-        fixture.nativeElement.querySelector('.shelf .empty button'));
-    }
+    };
+
+    removeAndRender(remove[1]);
+    expect(document.activeElement).toBe(books[2]);
+    removeAndRender(remove[2]);
+    expect(document.activeElement).toBe(books[0]);
+    removeAndRender(remove[0]);
+    expect(document.activeElement).toBe(fixture.nativeElement.querySelector('.shelf .empty button'));
   });
 
   it('only repairs focus if a storage change removes the focused book', () => {
