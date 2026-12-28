@@ -231,6 +231,24 @@ describe('AuthorProfileComponent', () => {
     expect(component.posts[0].likes).toBe(0);
   });
 
+  it('discards likes from a cancelled page before a fresh author read', () => {
+    const more = new Subject<PostsPage>();
+    users.getAuthorPosts = (_, n) => n === 2 ? more : of({ ...page('first'), has_more: true });
+    authors['ada'].next(author(1, 'ada', 'Ada'));
+    component.loadMore();
+    pendingLike(2).flush({ success: 'liked', likes: 9 });
+
+    // Leave before page two emits, so its success handler never clears the update.
+    params.next({ username: 'bob' });
+    expect(more.observed).toBe(false);
+    params.next({ username: 'ada' });
+    const fresh = page('first', 'second');
+    fresh.posts[1].likes = 12;
+    users.getAuthorPosts = () => of(fresh);
+    authors['ada'].next(author(1, 'ada', 'Ada'));
+    expect(component.posts[1].likes).toBe(12);
+  });
+
   it('protects only overlapping reads across pages and accepts fresh totals on return', () => {
     const first = new Subject<PostsPage>();
     const more = new Subject<PostsPage>();
