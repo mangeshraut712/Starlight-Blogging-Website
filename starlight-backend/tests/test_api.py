@@ -502,6 +502,51 @@ def test_bookmark_workflow_and_guards(client):
     assert client.delete('/api/posts/999999/bookmark').status_code == 404
 
 
+def test_duplicate_like_reports_existing_rows_after_rollback(client, monkeypatch):
+    _register(client)
+    _login(client)
+    post_id = _create_post(client).get_json()['post']['id']
+    with flask_app.app_context():
+        post = db.session.get(PostModel, post_id)
+        db.session.add(Like(post_id=post_id, user_id=post.author_id))
+        db.session.commit()
+        query_type = type(Like.query)
+
+    # Simulate the initial lookup missing a concurrent like. The real unique
+    # constraint rejects the insert while the cached post total is still zero.
+    first = query_type.first
+
+    def miss_initial_like(query):
+        if query.column_descriptions[0]['entity'] is Like:
+            monkeypatch.setattr(query_type, 'first', first)
+            return None
+        return first(query)
+
+    monkeypatch.setattr(query_type, 'first', miss_initial_like)
+    response = client.post(f'/api/posts/{post_id}/like')
+    assert response.status_code == 200
+    assert response.get_json() == {'success': 'liked', 'likes': 1}
+    assert len(client.get(f'/api/posts/{post_id}/likes').get_json()) == 1
+
+
+def test_failed_insert_without_a_like_does_not_report_success(client, monkeypatch):
+    _register(client)
+    _login(client)
+    post_id = _create_post(client).get_json()['post']['id']
+    add = db.session.add
+
+    def reject_like(row):
+        if isinstance(row, Like):
+            row.user_id = None  # Trigger a real non-duplicate integrity error.
+        return add(row)
+
+    monkeypatch.setattr(db.session, 'add', reject_like)
+    response = client.post(f'/api/posts/{post_id}/like')
+    assert response.status_code == 409
+    assert 'success' not in response.get_json()
+    assert client.get(f'/api/posts/{post_id}/likes').get_json() == []
+
+
 def test_post_like_toggle_and_get_likes(client):
     # Unauthenticated like returns 401
     assert client.post('/api/posts/1/like').status_code == 401
@@ -517,6 +562,7 @@ def test_post_like_toggle_and_get_likes(client):
     like_res1 = client.post(f'/api/posts/{post_id}/like')
     assert like_res1.status_code == 200
     assert like_res1.get_json()['success'] == 'liked'
+    assert like_res1.get_json()['likes'] == 1
 
     # Check post likes count
     p1 = client.get(f'/api/posts/{post_id}').get_json()
@@ -531,6 +577,7 @@ def test_post_like_toggle_and_get_likes(client):
     like_res2 = client.post(f'/api/posts/{post_id}/like')
     assert like_res2.status_code == 200
     assert like_res2.get_json()['success'] == 'unliked'
+    assert like_res2.get_json()['likes'] == 0
 
     p2 = client.get(f'/api/posts/{post_id}').get_json()
     assert p2['likes'] == 0

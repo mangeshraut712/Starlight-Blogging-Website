@@ -7,6 +7,8 @@ import { Post } from 'src/app/models/post';
 import { FollowResult, UserService } from 'src/app/services/user.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { MetaService } from 'src/app/services/meta.service';
+import { tap } from 'rxjs/operators';
+import { PostService } from 'src/app/services/post.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -33,6 +35,9 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
   private moreRequest?: Subscription;
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly postService = inject(PostService);
+  private readonly likesDuringRead = new Map<number, number>();
+
   constructor(
     private route: ActivatedRoute,
     private userService: UserService,
@@ -41,6 +46,12 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.postService.likeCount$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ id, likes }) => {
+      const visible = this.posts.find(post => post.id === id);
+      if (visible) visible.likes = likes;
+      if (this.isLoading || this.isLoadingMore) this.likesDuringRead.set(id, likes);
+    });
+
     // switchMap drops the previous author's responses when the route changes, so a
     // slow reply for one author can never overwrite the page of the next.
     this.route.params.pipe(
@@ -50,7 +61,7 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
         return this.userService.getAuthor(this.username).pipe(
           switchMap(author => {
             this.showAuthor(author);
-            return this.userService.getAuthorPosts(this.username).pipe(
+            return this.readPosts().pipe(
               catchError(() => of(null))
             );
           }),
@@ -77,7 +88,7 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
     this.isLoadingMore = true;
     this.loadMoreFailed = false;
     this.moreRequest?.unsubscribe();
-    this.moreRequest = this.userService.getAuthorPosts(this.username, this.page + 1).pipe(
+    this.moreRequest = this.readPosts(this.page + 1).pipe(
       takeUntilDestroyed(this.destroyRef)
     ).subscribe({
       next: res => {
@@ -92,6 +103,21 @@ export class AuthorProfileComponent implements OnInit, OnDestroy {
         this.isLoadingMore = false;
       }
     });
+  }
+
+  private readPosts(page = 1) {
+    // A write can finish after the server took this page's snapshot. Never replay
+    // that count over a later request, even on a retry or a return to this author.
+    this.likesDuringRead.clear();
+    return this.userService.getAuthorPosts(this.username, page).pipe(
+      tap(result => {
+        for (const post of result.posts) {
+          const likes = post.id === undefined ? undefined : this.likesDuringRead.get(post.id);
+          if (likes !== undefined) post.likes = likes;
+        }
+        this.likesDuringRead.clear();
+      })
+    );
   }
 
   ngOnDestroy(): void {

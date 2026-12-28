@@ -22,6 +22,9 @@ export class PostService {
 
   private BASE_URL: string = getApiBaseUrl();
 
+  private readonly likeCounts = new Subject<{ id: number; likes: number }>();
+  readonly likeCount$ = this.likeCounts.asObservable();
+
   constructor(private http: HttpClient) {}
 
   getAllPosts(): Observable<Post[]> {
@@ -73,7 +76,11 @@ export class PostService {
   }
 
   likePost(postId: number) {
-    return this.http.post(`${this.BASE_URL}/api/posts/${postId}/like`, {}, httpOptions);
+    return this.http.post<{ success: 'liked' | 'unliked'; likes?: number }>(`${this.BASE_URL}/api/posts/${postId}/like`, {}, httpOptions).pipe(
+      tap(({ likes }) => {
+        if (typeof likes === 'number') this.likeCounts.next({ id: postId, likes });
+      })
+    );
   }
 
   getPostLikes(postId: number): Observable<Like[]> {

@@ -1,5 +1,8 @@
 import { By } from '@angular/platform-browser';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { PostService } from 'src/app/services/post.service';
 import { ActivatedRoute } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
@@ -44,6 +47,7 @@ describe('AuthorProfileComponent', () => {
       imports: [RouterTestingModule],
       declarations: [AuthorProfileComponent],
       providers: [
+        provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { params } },
         { provide: UserService, useValue: users },
         { provide: AuthService, useValue: { isLoggedIn: () => false, getUid: (): string | null => null } },
@@ -361,5 +365,64 @@ describe('AuthorProfileComponent', () => {
       expect(component.hasMore).toBe(true);
       expect(component.loadMoreFailed).toBe(false);
     });
+  });
+
+  function pendingLike(id: number) {
+    TestBed.inject(PostService).likePost(id).subscribe({ error: () => {} });
+    return TestBed.inject(HttpTestingController).expectOne(req =>
+      req.method === 'POST' && req.url.endsWith('/posts/' + id + '/like'));
+  }
+
+  it('updates only the matching visible count on confirmation, including zero', () => {
+    const like = pendingLike(1);
+    users.getAuthorPosts = () => of(page('first', 'other'));
+    authors['ada'].next(author(1, 'ada', 'Ada'));
+    like.flush({ success: 'liked', likes: 3 });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.preview-stats span').textContent.trim()).toBe('3');
+    pendingLike(1).flush({}, { status: 503, statusText: 'Unavailable' });
+    pendingLike(1).flush({ success: 'unliked' });
+    expect(component.posts.map(post => post.likes)).toEqual([3, 0]);
+    pendingLike(1).flush({ success: 'unliked', likes: 0 });
+    expect(component.posts[0].likes).toBe(0);
+  });
+
+  it('discards likes from a cancelled page before a fresh author read', () => {
+    const more = new Subject<PostsPage>();
+    users.getAuthorPosts = (_, n) => n === 2 ? more : of({ ...page('first'), has_more: true });
+    authors['ada'].next(author(1, 'ada', 'Ada'));
+    component.loadMore();
+    pendingLike(2).flush({ success: 'liked', likes: 9 });
+
+    // Leave before page two emits, so its success handler never clears the update.
+    params.next({ username: 'bob' });
+    expect(more.observed).toBe(false);
+    params.next({ username: 'ada' });
+    const fresh = page('first', 'second');
+    fresh.posts[1].likes = 12;
+    users.getAuthorPosts = () => of(fresh);
+    authors['ada'].next(author(1, 'ada', 'Ada'));
+    expect(component.posts[1].likes).toBe(12);
+  });
+
+  it('protects only overlapping reads across pages and accepts fresh totals on return', () => {
+    const first = new Subject<PostsPage>();
+    const more = new Subject<PostsPage>();
+    users.getAuthorPosts = (_, n) => n === 2 ? more : first;
+    authors['ada'].next(author(1, 'ada', 'Ada'));
+    pendingLike(1).flush({ success: 'liked', likes: 4 });
+    first.next({ ...page('first'), has_more: true });
+    component.loadMore();
+    pendingLike(2).flush({ success: 'liked', likes: 9 });
+    more.next({ ...page('first', 'second'), page: 2 });
+    expect(component.posts.map(post => post.likes)).toEqual([4, 9]);
+    params.next({ username: 'bob' });
+    expect(component.posts).toEqual([]);
+    params.next({ username: 'ada' });
+    const fresh = page('first', 'second');
+    fresh.posts[0].likes = 10;
+    users.getAuthorPosts = () => of(fresh);
+    authors['ada'].next(author(1, 'ada', 'Ada'));
+    expect(component.posts.map(post => post.likes)).toEqual([10, 0]);
   });
 });

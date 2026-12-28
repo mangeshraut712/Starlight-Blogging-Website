@@ -25,7 +25,7 @@ except ImportError:  # pragma: no cover - fallback for minimal test environments
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from models import db, login, UserModel, PostModel, Like, Comment, Bookmark, Follow
 from flask_migrate import Migrate
-from sqlalchemy import event, or_, func, desc, text
+from sqlalchemy import case, event, or_, func, desc, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import joinedload
 from utils import make_unique_slug, make_excerpt, make_username, escape_like, cdata_safe, rss_text, USERNAME_MAX_LENGTH, format_rss_date
@@ -612,7 +612,7 @@ def like_post(post_id):
         db.session.flush()
         post.likes = Like.query.filter_by(post_id=post_id).count()
         db.session.commit()
-        return jsonify({'success': 'unliked'})
+        return jsonify({'success': 'unliked', 'likes': post.likes})
 
     try:
         db.session.add(Like(post_id=post_id, user_id=user_id))
@@ -621,9 +621,17 @@ def like_post(post_id):
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
-        return jsonify({'success': 'liked'})
+        # Only a confirmed duplicate is a successful like. The cached total
+        # on the post can lag behind the rows committed by other requests.
+        total, mine = db.session.query(
+            func.count(Like.id),
+            func.count(case((Like.user_id == user_id, 1))),
+        ).filter(Like.post_id == post_id).one()
+        if not mine:
+            return jsonify({'error': 'Could not confirm like'}), 409
+        return jsonify({'success': 'liked', 'likes': total})
 
-    return jsonify({'success': 'liked'})
+    return jsonify({'success': 'liked', 'likes': post.likes})
 
 
 @app.route('/api/posts/<int:post_id>/likes', methods=['GET'])

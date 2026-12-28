@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, EMPTY, filter, Observable, of, switchMap } from 'rxjs';
 import { SecurityContext } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
+import { StoryLikes } from 'src/app/utils/story-likes';
 import { Post } from 'src/app/models/post';
 import { Comment } from 'src/app/models/comment';
 import { PostService } from 'src/app/services/post.service';
@@ -39,7 +40,8 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   postingComment = false;
   commentError = '';
   isLoading = true;
-  isLiked = false;
+  readonly likes = new StoryLikes();
+  get isLiked(): boolean { return !!this.post?.is_liked; }
   isBookmarked = false;
   isFollowing = false;
   errorMessage = '';
@@ -130,7 +132,6 @@ export class PostDetailComponent implements OnInit, OnDestroy {
     this.postingComment = false;
     this.commentError = '';
     this.safeContent = '';
-    this.isLiked = false;
     this.isBookmarked = false;
     this.isFollowing = false;
     this.readingProgress = 0;
@@ -141,7 +142,6 @@ export class PostDetailComponent implements OnInit, OnDestroy {
     this.safeContent = this.sanitizer.sanitize(SecurityContext.HTML, post.content || '') || '';
     this.isBookmarked = !!post.is_bookmarked;
     this.isFollowing = !!post.is_following_author;
-    this.isLiked = !!post.is_liked;
     this.metaService.setPageMeta({
       title: post.title || 'Story',
       description: post.excerpt || '',
@@ -176,13 +176,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
       return;
     }
-    if (!this.post.id) return;
-    this.forCurrentStory(this.postService.likePost(this.post.id)).subscribe({
-      next: () => {
-        this.isLiked = !this.isLiked;
-        this.post.likes = (this.post.likes || 0) + (this.isLiked ? 1 : -1);
-      }
-    });
+    this.likes.toggle(this.post, this.postService);
   }
 
   submitComment(): void {
